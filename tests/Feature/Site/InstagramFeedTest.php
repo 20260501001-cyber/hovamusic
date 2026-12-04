@@ -81,6 +81,18 @@ it('skips a new post whose image cannot be downloaded and keeps posts on an empt
     expect(InstagramPost::query()->count())->toBe(1);
 });
 
+it('serves the home page from a serializing cache that refuses objects, like production', function () {
+    config(['cache.stores.array.serialize' => true, 'cache.serializable_classes' => false]);
+    app('cache')->forgetDriver('array');
+
+    $this->feed->media = [igMedia('111', 'Önbellekten gelen gönderi')];
+    $this->feed->images = ['https://cdn.example.test/111.jpg' => igImage()];
+    app(InstagramSync::class)->run();
+
+    $this->get(route('home'))->assertOk();
+    $this->get(route('home'))->assertOk()->assertSee('Önbellekten gelen gönderi');
+});
+
 it('hides the instagram section when there are no posts', function () {
     $this->get(route('home'))->assertOk()->assertDontSee('id="instagram"', false);
 });
