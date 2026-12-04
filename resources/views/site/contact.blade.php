@@ -7,8 +7,8 @@
     </section>
 
     <section class="hm-container pb-16">
-        <div class="hm-split">
-            <dl class="hm-defs">
+        <div class="hm-split hm-contact">
+            <dl class="hm-defs hm-home-card">
                 @if ($email)
                     <div>
                         <dt>{{ __('site.contact.email_label') }}</dt>
@@ -24,7 +24,7 @@
                 </div>
             </dl>
 
-            <div class="grid gap-5" style="max-width: 640px">
+            <div class="hm-home-card grid gap-5">
                 <x-ui.flash />
                 <form method="POST" action="{{ route('contact.store') }}" class="grid gap-4" novalidate>
                     @csrf

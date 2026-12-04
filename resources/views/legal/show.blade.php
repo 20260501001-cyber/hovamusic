@@ -1,14 +1,19 @@
 <x-layouts.public :seo="$seo">
-    <article class="hm-container grid gap-6 py-12" style="max-width: calc(var(--text-max) + 64px)">
+    <section class="hm-container hm-page-hero" aria-labelledby="sayfa-baslik">
         <p class="hm-eyebrow">{{ __('site.legal.eyebrow') }}</p>
-        <h1 class="hm-display-l m-0">{{ $document->title }}</h1>
+        <h1 id="sayfa-baslik" class="hm-display-l m-0">{{ $document->title }}</h1>
         @if ($version)
-            <p class="m-0 text-sm text-ink-muted">
+            <p class="hm-lead m-0">
                 {{ __('site.legal.version', ['version' => $version->version, 'date' => \App\Support\Format::longDate($version->published_at?->timezone(config('hova.display_timezone')))]) }}
             </p>
-            <div class="hm-prose">{!! $version->html() !!}</div>
+        @endif
+    </section>
+
+    <section class="hm-container pb-16">
+        @if ($version)
+            <div class="hm-home-card hm-legal"><div class="hm-prose">{!! $version->html() !!}</div></div>
         @else
             <x-ui.alert tone="warning" :title="__('site.legal.pending_title')">{{ __('site.legal.pending_body') }}</x-ui.alert>
         @endif
-    </article>
+    </section>
 </x-layouts.public>

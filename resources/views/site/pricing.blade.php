@@ -11,7 +11,7 @@
         @foreach (['artist' => __('site.pricing.artist'), 'label' => __('site.pricing.label')] as $audience => $caption)
             @if ($plans[$audience]->isNotEmpty())
                 @php($any = true)
-                <section aria-label="{{ $caption }}" class="overflow-x-auto">
+                <section aria-label="{{ $caption }}" class="hm-home-card overflow-x-auto">
                     @include('site.partials.plan-table', ['plans' => $plans[$audience], 'caption' => $caption, 'compact' => false])
                 </section>
             @endif
@@ -21,7 +21,7 @@
             <p class="hm-lead m-0">{{ __('site.pricing.empty') }}</p>
         @endunless
 
-        <section class="grid gap-4" aria-labelledby="notlar-baslik">
+        <section class="hm-home-card grid gap-4" aria-labelledby="notlar-baslik">
             <h2 id="notlar-baslik" class="hm-h2">{{ __('site.pricing.notes_title') }}</h2>
             <ul class="hm-index__body grid gap-2 m-0 pl-5">
                 @foreach (__('site.pricing.notes') as $note)

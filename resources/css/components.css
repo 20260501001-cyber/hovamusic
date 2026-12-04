@@ -677,3 +677,61 @@
   .hm-reveal-ready [data-reveal] { opacity: 0; filter: blur(10px); transform: translateY(18px); transition: opacity 700ms ease, filter 700ms ease, transform 700ms cubic-bezier(.2, .7, .2, 1); }
   .hm-reveal-ready [data-reveal].is-revealed { opacity: 1; filter: none; transform: none; }
 }
+
+/* ---------- Herkese açık iç sayfalar: ana sayfayla aynı dil ---------- */
+.hm-public { overflow-x: clip; }
+.hm-public .hm-btn { border-radius: var(--radius-pill); }
+.hm-public .hm-home-card { padding: var(--space-5); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); }
+@media (min-width: 768px) { .hm-public .hm-home-card { padding: var(--space-6); } }
+
+.hm-public .hm-page-hero { position: relative; isolation: isolate; padding-block: var(--space-8) var(--space-7); gap: var(--space-4); }
+@media (min-width: 768px) { .hm-public .hm-page-hero { padding-block: var(--space-9) var(--space-8); } }
+.hm-public .hm-page-hero::before {
+  content: ""; position: absolute; inset: -120px -40vw 0 auto; width: 70vw; z-index: -1; pointer-events: none;
+  background: radial-gradient(40% 45% at 70% 45%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 72%);
+}
+.hm-public .hm-page-hero > .hm-eyebrow { display: inline-flex; align-items: center; gap: var(--space-2); }
+.hm-public .hm-page-hero > .hm-eyebrow::before { content: ""; width: 6px; height: 6px; border-radius: var(--radius-pill); background: var(--accent); box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 70%, transparent); }
+.hm-public .hm-page-hero .hm-display-l,
+.hm-public .hm-article__head .hm-display-l { font-size: clamp(38px, 5.2vw, 68px); line-height: 1.02; font-stretch: 112%; letter-spacing: -0.035em; max-width: 18ch; }
+.hm-public .hm-page-hero .hm-lead { max-width: 60ch; }
+
+.hm-public .hm-section { border-top: 0; }
+.hm-public .hm-section .hm-display-l,
+.hm-public .hm-section .hm-h1 { font-size: clamp(30px, 3.6vw, 46px); line-height: 1.06; font-weight: 800; font-stretch: 112%; letter-spacing: -0.03em; }
+
+/* Numaralı satırlar kart olur */
+.hm-public .hm-index { border-top: 0; display: grid; gap: var(--space-4); }
+.hm-public .hm-index__row { padding: var(--space-5); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); }
+@media (min-width: 900px) { .hm-public .hm-index__row { padding: var(--space-6); } }
+.hm-public .hm-index__num { color: var(--accent-ink); letter-spacing: 0.08em; }
+.hm-public .hm-index__title { font-weight: 800; font-stretch: 112%; }
+
+/* Platform adları */
+.hm-public .hm-names { columns: auto; border-top: 0; display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.hm-public .hm-names li { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4) var(--space-5); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); font-weight: 700; }
+.hm-public .hm-names li::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: var(--radius-pill); background: var(--accent); }
+
+/* SSS kart olarak */
+.hm-public .hm-faq { border-top: 0; display: grid; gap: var(--space-3); }
+.hm-public .hm-faq__item { border: 1px solid var(--line); border-radius: var(--radius-l); background: var(--surface); padding-inline: var(--space-5); }
+.hm-public .hm-faq__item[open] { border-color: var(--line-strong); }
+.hm-public .hm-faq__group { margin: var(--space-7) 0 var(--space-3); }
+
+/* Blog yazısı */
+.hm-public .hm-article { max-width: 860px; }
+.hm-public .hm-article__cover { border-radius: var(--radius-l); }
+.hm-public .hm-prose { font-size: 17px; line-height: 1.7; }
+.hm-public .hm-prose h2 { font-size: 26px; font-weight: 800; font-stretch: 108%; letter-spacing: -0.015em; margin-top: var(--space-7); }
+.hm-public .hm-prose h3 { font-size: 19px; font-weight: 750; }
+.hm-public .hm-prose table { display: block; overflow-x: auto; }
+.hm-public .hm-legal .hm-prose { max-width: none; font-size: 16px; }
+
+/* İletişim */
+.hm-public .hm-contact { align-items: start; }
+.hm-public .hm-contact .hm-defs { border-top: 1px solid var(--line); }
+.hm-public .hm-contact .hm-defs > div:last-child { border-bottom: 0; }
+
+/* Blog kategorileri */
+.hm-public .hm-chip { height: 36px; padding-inline: var(--space-4); }
+.hm-public .hm-chip[aria-current="page"] { background: var(--ink); color: var(--ground); }
