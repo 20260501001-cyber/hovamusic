@@ -2,7 +2,7 @@
     'title' => null,
     'description' => null,
     'seo' => null,
-    'floating' => false,
+    'floating' => true,
 ])
 
 @php
@@ -71,7 +71,7 @@
         </div>
     </div>
 
-    <main id="icerik">
+    <main id="icerik" class="hm-public">
         {{ $slot }}
     </main>
 

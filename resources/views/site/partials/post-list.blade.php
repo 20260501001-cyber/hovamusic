@@ -1,16 +1,17 @@
 @use('App\Support\Format')
 
-<ul class="hm-posts">
+<ul class="hm-post-cards">
     @foreach ($posts as $post)
-        <li class="hm-posts__item">
-            <p class="hm-posts__meta m-0">
-                <time datetime="{{ $post->published_at?->toDateString() }}">{{ Format::longDate($post->published_at?->timezone(config('hova.display_timezone'))) }}</time>
-                @if ($post->category)<br>{{ $post->category->name }}@endif
-            </p>
-            <div>
-                <h3 class="hm-posts__title"><a href="{{ $post->url() }}">{{ $post->title }}</a></h3>
-                @if ($post->excerpt)<p class="hm-posts__excerpt">{{ $post->excerpt }}</p>@endif
-            </div>
+        <li>
+            <a href="{{ $post->url() }}" class="hm-post-card">
+                <span class="hm-post-card__meta">
+                    <time datetime="{{ $post->published_at?->toDateString() }}">{{ Format::longDate($post->published_at?->timezone(config('hova.display_timezone'))) }}</time>
+                    @if ($post->category) · {{ $post->category->name }}@endif
+                </span>
+                <span class="hm-post-card__title">{{ $post->title }}</span>
+                @if ($post->excerpt)<span class="hm-post-card__excerpt">{{ $post->excerpt }}</span>@endif
+                <span class="hm-post-card__go" aria-hidden="true"><x-lucide-arrow-right class="hm-icon" width="16" height="16" /></span>
+            </a>
         </li>
     @endforeach
 </ul>

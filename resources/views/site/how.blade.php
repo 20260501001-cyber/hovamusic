@@ -30,12 +30,12 @@
         </div>
     </section>
 
-    <section class="hm-container hm-closing" aria-labelledby="kapanis-baslik">
-        <h2 id="kapanis-baslik" class="hm-display-l m-0">{{ __('site.home.closing_title') }}</h2>
-        <p class="hm-lead m-0">{{ __('site.home.closing_body') }}</p>
-        <div class="hm-hero__actions">
-            <x-ui.button :href="route('register')" variant="primary" icon-right="arrow-right">{{ __('site.home.cta_primary') }}</x-ui.button>
-            <x-ui.button :href="route('faq')" variant="secondary">{{ __('site.nav.faq') }}</x-ui.button>
+    <section class="hm-container hm-cta-panel" aria-labelledby="kapanis-baslik">
+        <div class="hm-cta-panel__text">
+            <p class="hm-eyebrow hm-eyebrow--dot">{{ __('site.home.closing_eyebrow') }}</p>
+            <h2 id="kapanis-baslik" class="hm-cta-panel__title">{{ __('site.home.closing_title') }}</h2>
+            <p class="hm-cta-panel__body">{{ __('site.home.closing_body') }}</p>
         </div>
+        <a href="{{ route('register') }}" class="hm-cta-panel__btn">{{ __('site.home.cta_primary') }} <x-lucide-arrow-right class="hm-icon" width="18" height="18" aria-hidden="true" /></a>
     </section>
 </x-layouts.public>
