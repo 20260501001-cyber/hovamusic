@@ -62,6 +62,24 @@ return [
         'faq_title' => 'Sık sorulanlar',
         'faq_link' => 'Tüm sorular',
 
+        'intro_eyebrow' => 'Hova Music',
+        'intro_title' => 'Müziğin için bağımsız bir yol.',
+        'intro_body' => 'Yayınını panelden hazırlarsın, ekibimiz inceler ve seçtiğin mağazalara iletir. Kazancını ve dinlenmelerini aynı yerde takip edersin.',
+
+        'instagram_eyebrow' => 'Instagram',
+        'instagram_title' => 'Son paylaşımlar',
+        'instagram_lead' => 'Duyurular, yeni çıkışlar ve ipuçları; @:handle hesabından.',
+        'instagram_follow' => 'Instagram\'da takip et',
+        'instagram_open' => 'Gönderiyi Instagram\'da aç',
+        'instagram_untitled' => 'Instagram gönderisi',
+        'instagram_video' => 'Video',
+        'instagram_album' => 'Albüm',
+        'instagram_photo' => 'Fotoğraf',
+
+        'platforms_more' => 've diğerleri',
+
+        'about_link' => 'Hakkımızda',
+
         'closing_title' => 'İlk yayınını hazırlamaya başla.',
         'closing_body' => 'Hesap açmak ücretsiz; yayın göndermek için bir plan seçmen gerekir.',
     ],

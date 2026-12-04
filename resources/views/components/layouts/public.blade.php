@@ -2,6 +2,7 @@
     'title' => null,
     'description' => null,
     'seo' => null,
+    'floating' => false,
 ])
 
 @php
@@ -20,7 +21,7 @@
 
 <x-layouts.base :seo="$seo" theme="dark">
     <a href="#icerik" class="hm-skip">{{ __('ui.skip_to_content') }}</a>
-    <header class="hm-site-header">
+    <header @class(['hm-site-header', 'hm-site-header--float' => $floating])>
         <div class="hm-container hm-site-header__inner">
             <x-ui.logo :href="route('home')" />
             <nav class="hm-site-nav" aria-label="{{ __('site.nav.label') }}">

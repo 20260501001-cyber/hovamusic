@@ -8,6 +8,10 @@ use App\Domain\Artists\ITunesSearchCatalog;
 use App\Domain\Billing\PolarClient;
 use App\Domain\Media\AudioProbe;
 use App\Domain\Media\FfprobeAudioProbe;
+use App\Domain\Instagram\FakeInstagramFeed;
+use App\Domain\Instagram\InstagramFeed;
+use App\Domain\Instagram\InstagramGraphFeed;
+use App\Domain\Instagram\InstagramTokenStore;
 use App\Domain\Spotify\FakeSpotifyCatalog;
 use App\Domain\Spotify\SpotifyCatalog;
 use App\Domain\Spotify\SpotifyWebApiCatalog;
@@ -53,6 +57,15 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(AppleMusicCatalog::class, fn (): AppleMusicCatalog => $this->app->runningUnitTests()
             ? new FakeAppleMusicCatalog
             : new ITunesSearchCatalog);
+
+        $this->app->singleton(InstagramTokenStore::class, fn (): InstagramTokenStore => new InstagramTokenStore(
+            $this->app->make(Settings::class),
+            (string) config('services.instagram.access_token'),
+        ));
+
+        $this->app->singleton(InstagramFeed::class, fn (): InstagramFeed => $this->app->runningUnitTests()
+            ? new FakeInstagramFeed
+            : new InstagramGraphFeed($this->app->make(InstagramTokenStore::class)));
 
         $this->app->singleton(PolarClient::class, fn (): PolarClient => PolarClient::fromConfig());
 

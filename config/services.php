@@ -29,6 +29,13 @@ return [
         'client_secret' => env('SPOTIFY_CLIENT_SECRET'),
     ],
 
+    // Instagram API (Instagram ile giriş): ana sayfadaki gönderi akışı. Token 60 gün
+    // geçerlidir; hova:instagram-sync düzenli yeniler ve yenisini şifreli saklar.
+    'instagram' => [
+        'access_token' => env('INSTAGRAM_ACCESS_TOKEN'),
+        'username' => env('INSTAGRAM_USERNAME', 'hova.music'),
+    ],
+
     'polar' => [
         'access_token' => env('POLAR_ACCESS_TOKEN'),
         'webhook_secret' => env('POLAR_WEBHOOK_SECRET'),

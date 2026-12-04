@@ -23,7 +23,8 @@ class HomeController extends Controller
             'plans' => $content->plans(),
             'platforms' => $content->platformNames(),
             'faqs' => $content->faqs(homeOnly: true),
-            'posts' => $content->latestPosts(),
+            'instagramPosts' => $content->instagramPosts(),
+            'instagramHandle' => (string) config('services.instagram.username'),
         ]);
     }
 }
