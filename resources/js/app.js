@@ -111,3 +111,26 @@ if (revealTargets.length && 'IntersectionObserver' in window && !window.matchMed
 
     revealTargets.forEach((target) => observer.observe(target));
 }
+
+document.addEventListener('click', (event) => {
+    const themeButton = event.target.closest('[data-theme-set]');
+
+    if (themeButton) {
+        const theme = themeButton.dataset.themeSet === 'light' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = theme;
+        document.cookie = `hm_theme=${theme}; path=/; max-age=31536000; SameSite=Lax`;
+        document.querySelectorAll('[data-theme-set]').forEach((button) => {
+            button.setAttribute('aria-pressed', String(button.dataset.themeSet === theme));
+        });
+    }
+
+    const copyButton = event.target.closest('[data-copy]');
+
+    if (copyButton && navigator.clipboard) {
+        navigator.clipboard.writeText(copyButton.dataset.copy).then(() => {
+            const done = copyButton.querySelector('[data-copy-done]');
+            done?.removeAttribute('hidden');
+            setTimeout(() => done?.setAttribute('hidden', ''), 1800);
+        }).catch(() => {});
+    }
+});

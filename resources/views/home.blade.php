@@ -1,6 +1,7 @@
 @use('App\Support\Format')
 
 <x-layouts.public :seo="$seo" :floating="true">
+    @php($instagramUrl = 'https://www.instagram.com/'.rawurlencode($instagramHandle).'/')
     <div class="hm-home">
         <section class="hm-home-hero" aria-labelledby="hero-baslik">
             <div class="hm-container hm-home-hero__grid">
@@ -10,9 +11,19 @@
                 </div>
                 <div class="hm-home-hero__side" data-reveal>
                     <p class="hm-home-hero__lead">{{ __('site.home.lead') }}</p>
-                    <div class="hm-hero__actions">
+                    <div class="hm-home-hero__actions">
                         <x-ui.button :href="route('register')" variant="primary" icon-right="arrow-right">{{ __('site.home.cta_primary') }}</x-ui.button>
-                        <x-ui.button :href="route('pricing')" variant="secondary">{{ __('site.home.cta_secondary') }}</x-ui.button>
+                        @if ($contactEmail !== '')
+                            <span class="hm-mail">
+                                <a href="mailto:{{ $contactEmail }}">{{ $contactEmail }}</a>
+                                <button type="button" class="hm-mail__copy" data-copy="{{ $contactEmail }}" aria-label="{{ __('site.home.email_copy') }}" title="{{ __('site.home.email_copy') }}">
+                                    <x-lucide-copy class="hm-icon" width="14" height="14" aria-hidden="true" />
+                                    <span data-copy-done hidden role="status">{{ __('site.home.email_copied') }}</span>
+                                </button>
+                            </span>
+                        @else
+                            <x-ui.button :href="route('pricing')" variant="secondary">{{ __('site.home.cta_secondary') }}</x-ui.button>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -28,7 +39,6 @@
         </section>
 
         @if ($instagramPosts->isNotEmpty())
-            @php($instagramUrl = 'https://www.instagram.com/'.rawurlencode($instagramHandle).'/')
             <section class="hm-home-block" id="instagram" aria-labelledby="instagram-baslik">
                 <div class="hm-container">
                     <div class="hm-home-block__head" data-reveal>
@@ -69,7 +79,40 @@
             </section>
         @endif
 
-        <section class="hm-home-block" id="ne-yapiyoruz" aria-labelledby="surec-baslik">
+        <section class="hm-home-block" id="ne-yapiyoruz" aria-labelledby="hizmet-baslik">
+            <div class="hm-container">
+                <div class="hm-home-block__head" data-reveal>
+                    <div class="grid gap-3">
+                        <p class="hm-eyebrow hm-eyebrow--dot">{{ __('site.home.services_eyebrow') }}</p>
+                        <h2 id="hizmet-baslik" class="hm-home-block__title">{{ __('site.home.services_title') }}</h2>
+                    </div>
+                </div>
+
+                <ul class="hm-services">
+                    @foreach (__('site.home.services') as $i => $service)
+                        <li class="hm-services__item" data-reveal>
+                            <span class="hm-services__tag">{{ str_pad((string) ($i + 1), 2, '0', STR_PAD_LEFT) }} · {{ $service['tag'] }}</span>
+                            <h3 class="hm-services__title">{{ $service['title'] }}</h3>
+                            <p class="hm-services__body">{{ $service['body'] }}</p>
+                        </li>
+                    @endforeach
+                </ul>
+
+                @if ($platforms->isNotEmpty())
+                    <div class="hm-home-platforms" data-reveal>
+                        <p class="hm-eyebrow">{{ __('site.home.platforms_title') }}</p>
+                        <p class="hm-home-platforms__list">
+                            @foreach ($platforms->take(8) as $name)
+                                <span>{{ $name }}</span><span class="hm-home-platforms__dot" aria-hidden="true">·</span>
+                            @endforeach
+                            <a href="{{ route('platforms') }}">{{ __('site.home.platforms_more') }}</a>
+                        </p>
+                    </div>
+                @endif
+            </div>
+        </section>
+
+        <section class="hm-home-block" id="nasil-calisir" aria-labelledby="surec-baslik">
             <div class="hm-container">
                 <div class="hm-home-block__head" data-reveal>
                     <div class="grid gap-3">
@@ -88,18 +131,6 @@
                         </li>
                     @endforeach
                 </ol>
-
-                @if ($platforms->isNotEmpty())
-                    <div class="hm-home-platforms" data-reveal>
-                        <p class="hm-eyebrow">{{ __('site.home.platforms_title') }}</p>
-                        <p class="hm-home-platforms__list">
-                            @foreach ($platforms->take(8) as $name)
-                                <span>{{ $name }}</span><span class="hm-home-platforms__dot" aria-hidden="true">·</span>
-                            @endforeach
-                            <a href="{{ route('platforms') }}">{{ __('site.home.platforms_more') }}</a>
-                        </p>
-                    </div>
-                @endif
             </div>
         </section>
 
@@ -114,7 +145,7 @@
                     <a href="{{ route('pricing') }}" class="hm-section__more">{{ __('site.home.plans_link') }} <x-lucide-arrow-right class="hm-icon" width="16" height="16" aria-hidden="true" /></a>
                 </div>
                 @if ($hasPlans)
-                    <div class="grid gap-7 lg:grid-cols-2" data-reveal>
+                    <div class="grid gap-5 lg:grid-cols-2" data-reveal>
                         @foreach (['artist' => __('site.pricing.artist'), 'label' => __('site.pricing.label')] as $audience => $caption)
                             @if ($plans[$audience]->isNotEmpty())
                                 <div class="hm-home-card">
@@ -131,12 +162,41 @@
 
         <section class="hm-container hm-cta-panel" aria-labelledby="kapanis-baslik" data-reveal>
             <div class="hm-cta-panel__text">
-                <p class="hm-eyebrow hm-cta-panel__eyebrow">{{ __('site.home.intro_eyebrow') }}</p>
+                <p class="hm-eyebrow hm-eyebrow--dot">{{ __('site.home.closing_eyebrow') }}</p>
                 <h2 id="kapanis-baslik" class="hm-cta-panel__title">{{ __('site.home.closing_title') }}</h2>
                 <p class="hm-cta-panel__body">{{ __('site.home.closing_body') }}</p>
             </div>
             <a href="{{ route('register') }}" class="hm-cta-panel__btn">{{ __('site.home.cta_primary') }} <x-lucide-arrow-right class="hm-icon" width="18" height="18" aria-hidden="true" /></a>
         </section>
+
+        @if ($posts->isNotEmpty())
+            <section class="hm-home-block" id="rehber" aria-labelledby="rehber-baslik">
+                <div class="hm-container">
+                    <div class="hm-home-block__head" data-reveal>
+                        <div class="grid gap-3">
+                            <p class="hm-eyebrow hm-eyebrow--dot">{{ __('site.home.blog_eyebrow') }}</p>
+                            <h2 id="rehber-baslik" class="hm-home-block__title">{{ __('site.home.blog_title') }}</h2>
+                        </div>
+                        <a href="{{ route('blog.index') }}" class="hm-section__more">{{ __('site.home.blog_link') }} <x-lucide-arrow-right class="hm-icon" width="16" height="16" aria-hidden="true" /></a>
+                    </div>
+                    <ul class="hm-post-cards">
+                        @foreach ($posts as $post)
+                            <li data-reveal>
+                                <a href="{{ $post->url() }}" class="hm-post-card">
+                                    <span class="hm-post-card__meta">
+                                        <time datetime="{{ $post->published_at?->toDateString() }}">{{ Format::longDate($post->published_at?->timezone(config('hova.display_timezone'))) }}</time>
+                                        @if ($post->category) · {{ $post->category->name }}@endif
+                                    </span>
+                                    <span class="hm-post-card__title">{{ $post->title }}</span>
+                                    @if ($post->excerpt)<span class="hm-post-card__excerpt">{{ $post->excerpt }}</span>@endif
+                                    <span class="hm-post-card__go" aria-hidden="true"><x-lucide-arrow-right class="hm-icon" width="16" height="16" /></span>
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            </section>
+        @endif
 
         @if ($faqs->isNotEmpty())
             <section class="hm-home-block" id="sss" aria-labelledby="sss-baslik">
@@ -156,11 +216,11 @@
         <section class="hm-home-about" aria-label="{{ __('site.home.about_link') }}">
             <div class="hm-container hm-home-about__inner" data-reveal>
                 <x-ui.logo :word="false" class="hm-home-about__mark" />
-                <p class="hm-home-about__text">{{ __('site.about.lead') }}</p>
+                <p class="hm-home-about__text">{{ __('site.home.about_text') }}</p>
                 <p class="hm-home-about__links">
                     <a href="{{ route('about') }}">{{ __('site.home.about_link') }}</a>
                     <span aria-hidden="true">·</span>
-                    <a href="https://www.instagram.com/{{ rawurlencode($instagramHandle) }}/" target="_blank" rel="noopener">{{ '@'.$instagramHandle }}</a>
+                    <a href="{{ $instagramUrl }}" target="_blank" rel="noopener">{{ '@'.$instagramHandle }}</a>
                 </p>
             </div>
         </section>
