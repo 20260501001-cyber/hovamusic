@@ -99,10 +99,17 @@ class PublicContent
      */
     public function instagramPosts(int $limit = 9): Collection
     {
-        return ContentCache::remember("instagram:{$limit}", fn (): Collection => InstagramPost::query()
+        // Önbellek nesne geri açmaya izin vermediği için (cache.serializable_classes)
+        // satırlar dizi olarak saklanır ve modele geri doldurulur.
+        $rows = ContentCache::remember("instagram-rows:{$limit}", fn (): array => InstagramPost::query()
             ->whereNotNull('image_path')
             ->latest('posted_at')
             ->limit($limit)
-            ->get());
+            ->toBase()
+            ->get()
+            ->map(fn (object $row): array => (array) $row)
+            ->all());
+
+        return InstagramPost::hydrate($rows)->toBase();
     }
 }
