@@ -4,11 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Support\Content\PublicContent;
 use App\Support\Seo\SeoFactory;
+use App\Support\Settings;
 use Illuminate\Contracts\View\View;
 
 class HomeController extends Controller
 {
-    public function __invoke(SeoFactory $seo, PublicContent $content): View
+    public function __invoke(SeoFactory $seo, PublicContent $content, Settings $settings): View
     {
         $meta = $seo->page('home');
         $meta->titleIsFull = true;
@@ -24,6 +25,9 @@ class HomeController extends Controller
             'platforms' => $content->platformNames(),
             'faqs' => $content->faqs(homeOnly: true),
             'posts' => $content->latestPosts(),
+            'contactEmail' => (string) $settings->get('contact_email'),
+            'instagramPosts' => $content->instagramPosts(),
+            'instagramHandle' => (string) config('services.instagram.username'),
         ]);
     }
 }

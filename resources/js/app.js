@@ -94,3 +94,43 @@ document.addEventListener('input', (event) => {
     feeOutput.textContent = formatUsd(fee);
     netOutput.textContent = formatUsd(Math.max(amount - fee, 0));
 });
+
+const revealTargets = document.querySelectorAll('[data-reveal]');
+
+if (revealTargets.length && 'IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.documentElement.classList.add('hm-reveal-ready');
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('is-revealed');
+                observer.unobserve(entry.target);
+            }
+        });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+
+    revealTargets.forEach((target) => observer.observe(target));
+}
+
+document.addEventListener('click', (event) => {
+    const themeButton = event.target.closest('[data-theme-set]');
+
+    if (themeButton) {
+        const theme = themeButton.dataset.themeSet === 'light' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = theme;
+        document.cookie = `hm_theme=${theme}; path=/; max-age=31536000; SameSite=Lax`;
+        document.querySelectorAll('[data-theme-set]').forEach((button) => {
+            button.setAttribute('aria-pressed', String(button.dataset.themeSet === theme));
+        });
+    }
+
+    const copyButton = event.target.closest('[data-copy]');
+
+    if (copyButton && navigator.clipboard) {
+        navigator.clipboard.writeText(copyButton.dataset.copy).then(() => {
+            const done = copyButton.querySelector('[data-copy-done]');
+            done?.removeAttribute('hidden');
+            setTimeout(() => done?.setAttribute('hidden', ''), 1800);
+        }).catch(() => {});
+    }
+});

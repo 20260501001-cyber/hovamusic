@@ -182,6 +182,8 @@ PHASE=migrate
 artisan optimize:clear >/dev/null
 artisan migrate --force
 artisan db:seed --class=RoleSeeder --force
+# Site içeriği: yalnızca eksik yazı ve yasal metinleri ekler, mevcutlara dokunmaz.
+artisan db:seed --class=SiteContentSeeder --force
 
 step 'Önbellek ve servisler'
 PHASE=servis

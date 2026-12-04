@@ -23,21 +23,45 @@ return [
         'company' => 'Şirket',
         'legal' => 'Yasal',
         'cookies' => 'Çerez tercihleri',
-        'rights' => '© :year Hova Music',
-        'statement' => 'Bağımsız sanatçılar ve plak şirketleri için müzik dağıtımı.',
+        'rights' => '© :year Hova Network Ltd. Tüm hakları saklıdır.',
+        'statement' => 'Bağımsız sanatçılar ve plak şirketleri için dijital müzik dağıtımı. Londra merkezli.',
     ],
 
     'screenshot_note' => 'Ekran görüntüsü demo verilerle alınmıştır.',
 
     'home' => [
-        'eyebrow' => 'Bağımsız müzik dağıtımı',
-        'title' => 'Bağımsız müziğin dağıtım altyapısı.',
-        'lead' => 'Single, EP ve albümünü panelden hazırlarsın. Kapak ve ses dosyaları yüklenirken kontrol edilir; ekibimiz yayını inceler ve dijital mağazalara iletir. Satış raporları geldikçe kazancın ve dinlenme istatistiklerin aynı panelde görünür.',
-        'cta_primary' => 'Hesap aç',
-        'cta_secondary' => 'Fiyatları gör',
+        'eyebrow' => 'Dijital müzik dağıtımı · Londra',
+        'title' => 'Müziğin, dinleyicinin olduğu her yerde.',
+        'lead' => 'Şarkını bir kez yükle; Spotify, Apple Music, YouTube Music, TikTok ve diğer mağazalara biz ulaştıralım. Dosyaların yüklenirken kontrol edilir, her yayını ekibimizden biri inceler, kazancın ve dinlenmelerin tek panelde görünür.',
+        'cta_primary' => 'Ücretsiz hesap aç',
+        'cta_secondary' => 'Planları incele',
         'hero_caption' => 'Yayın sihirbazı: bilgiler, kapak, parçalar ve gönderim öncesi son kontrol.',
+        'email_copy' => 'E-posta adresini kopyala',
+        'email_copied' => 'Kopyalandı',
 
-        'process_eyebrow' => 'Süreç',
+        'intro_eyebrow' => 'Hova Music',
+        'intro_title' => 'Bağımsız müzik için sade ve şeffaf bir ev.',
+        'intro_body' => 'Plak şirketin olmasa da müziğin profesyonel bir yolculuğu hak ediyor. Teknik ayrıntıları biz üstleniyoruz; sen üretmeye, biz müziğini dinleyiciye ulaştırmaya odaklanıyoruz.',
+
+        'services_eyebrow' => 'Ne yapıyoruz',
+        'services_title' => 'Yüklemeden ödemeye, tek panelde.',
+        'services' => [
+            ['tag' => 'Dağıtım', 'title' => 'Tüm büyük platformlar', 'body' => 'Single, EP ya da albümünü Spotify, Apple Music, YouTube Music, Deezer, TIDAL, Amazon Music, TikTok ve daha birçok mağazaya iletiriz. Hangi mağazaya gideceğini sen seçersin.'],
+            ['tag' => 'İnceleme', 'title' => 'Her yayına insan gözü', 'body' => 'Kapak, ses dosyası ve künye mağaza kurallarına göre kontrol edilir. Bir sorun varsa sebebini açıkça yazarız; yayının mağazaya gitmeden önce düzeltme fırsatın olur.'],
+            ['tag' => 'Kazanç', 'title' => 'Şeffaf raporlar, kolay ödeme', 'body' => 'Mağaza raporları geldikçe kazancın platform, ülke ve parça bazında panelde görünür. Bakiyeni dilediğinde banka hesabına çekersin.'],
+        ],
+
+        'instagram_eyebrow' => 'Instagram',
+        'instagram_title' => 'Son paylaşımlar',
+        'instagram_lead' => 'Duyurular, yeni çıkışlar ve ipuçları; @:handle hesabından.',
+        'instagram_follow' => 'Instagram\'da takip et',
+        'instagram_open' => 'Gönderiyi Instagram\'da aç',
+        'instagram_untitled' => 'Instagram gönderisi',
+        'instagram_video' => 'Video',
+        'instagram_album' => 'Albüm',
+        'instagram_photo' => 'Fotoğraf',
+
+        'process_eyebrow' => 'Nasıl çalışır',
         'process_title' => 'Hesaptan ödemeye dört adım.',
         'process_link' => 'Ayrıntılı anlatım',
 
@@ -55,15 +79,38 @@ return [
         'plans_link' => 'Tüm plan ayrıntıları',
 
         'platforms_eyebrow' => 'Platformlar',
-        'platforms_title' => 'Yayınını göndereceğin mağazaları sen seçersin.',
+        'platforms_title' => 'Müziğin buralarda yayında olur',
         'platforms_link' => 'Platform listesi',
+        'platforms_more' => 've diğerleri',
+
+        'blog_eyebrow' => 'Rehber',
+        'blog_title' => 'Yayın öncesi bilmen gerekenler',
+        'blog_link' => 'Tüm yazılar',
 
         'faq_eyebrow' => 'Sorular',
         'faq_title' => 'Sık sorulanlar',
         'faq_link' => 'Tüm sorular',
 
-        'closing_title' => 'İlk yayınını hazırlamaya başla.',
-        'closing_body' => 'Hesap açmak ücretsiz; yayın göndermek için bir plan seçmen gerekir.',
+        'about_link' => 'Hakkımızda',
+        'about_text' => 'Hova Music, Londra merkezli Hova Network Ltd tarafından işletilen bir dijital müzik dağıtım platformudur. Bağımsız sanatçıların ve plak şirketlerinin müziğini dünya çapındaki mağazalara ulaştırır.',
+
+        'closing_eyebrow' => 'Başlamaya hazır mısın?',
+        'closing_title' => 'İlk yayınını bugün hazırla.',
+        'closing_body' => 'Hesap açmak ücretsiz. Yayınını hazırlayıp kaydedebilir, göndermeye hazır olduğunda sana uygun planı seçebilirsin.',
+    ],
+
+    'theme' => [
+        'label' => 'Tema',
+        'dark' => 'Koyu tema',
+        'light' => 'Açık tema',
+    ],
+
+    'company' => [
+        'name' => 'Hova Network Ltd',
+        'number' => '17257347',
+        'address' => 'Suite 10889, 5 Brayford Square, London, E1 0SG, Birleşik Krallık',
+        'address_label' => 'Kayıtlı adres',
+        'line' => 'Hova Music, İngiltere ve Galler\'de :number numarasıyla kayıtlı :name tarafından işletilir.',
     ],
 
     'steps' => [
@@ -104,7 +151,7 @@ return [
                     'Sihirbaz: yayın bilgileri, sanatçılar, kapak, parçalar, mağazalar ve son kontrol. Her adım taslağını kaydeder.',
                     'Kapak: kare, 3000×3000 piksel, JPG ya da PNG, RGB.',
                     'Ses: WAV ya da FLAC, 16 veya 24 bit, en az 44,1 kHz. Büyük dosyalar parça parça yüklenir; bağlantı koparsa kaldığı yerden devam eder.',
-                    'ISRC kodun yoksa parçalarına kod atanır; UPC atanması için [ONAY BEKLİYOR: UPC atama koşulları].',
+                    'ISRC kodun yoksa parçalarına kod atanır. UPC alanını boş bırakırsan yayın mağazalara iletilirken yayına UPC atanır. Başka bir dağıtımcıdan taşıdığın yayınlarda eski kodlarını gir.',
                     'Yayın tarihi bugünden en az :days gün sonrası olabilir.',
                 ],
             ],
@@ -113,14 +160,14 @@ return [
                 'items' => [
                     'Gönderilen her yayın ekibimiz tarafından incelenir; metadata, kapak ve ses dosyaları mağaza kurallarına göre kontrol edilir.',
                     'Düzeltme gerekirse sebebi ve ne yapman gerektiği bildirilir; yayını düzeltip yeniden gönderirsin.',
-                    'Onaylanan yayın mağazalara iletilir. Mağazalarda görünme süresi: [ONAY BEKLİYOR: ortalama yayınlanma süresi].',
+                    'Onaylanan yayın mağazalara iletilir. Mağazaların çoğu yayını birkaç gün içinde işler; yine de yayın tarihini en az iki-üç hafta sonrasına koymanı öneririz.',
                     'Yayından sonra düzeltme ya da kaldırma talebini panelden açabilirsin.',
                 ],
             ],
             [
                 'title' => 'Kazanç ve ödeme',
                 'items' => [
-                    'Mağazaların satış raporları geldikçe işlenir; rapor dönemi ile kazancın panelde görünmesi arasında [ONAY BEKLİYOR: rapor gecikmesi] olabilir.',
+                    'Mağazalar satış raporlarını genellikle ilgili ayın bitiminden iki-üç ay sonra gönderir; rapor bize ulaştığında işlenir ve kazancın panelde görünür.',
                     'Payın, satış ayının son günü geçerli olan planının gelir payına göre hesaplanır.',
                     'Rapor işlendiğinde aktif planın yoksa kazancın bloke olarak yazılır; bir plan aldığında tamamı çekilebilir bakiyene geçer.',
                     'Para çekmek için en az 20 USD gerekir. İlk talepten önce fatura bilgilerini, ödeme bilgilerini ve vergi formunu (W-8BEN ya da W-8BEN-E) tamamlarsın.',
@@ -149,7 +196,7 @@ return [
         'notes' => [
             'Yayın hakkı her fatura döneminde yenilenir. Single, EP ve albüm birer yayın sayılır; reddedilen yayın da haktan düşer.',
             'Gelir payı, mağazalardan gelen net gelirin sana kalan kısmıdır.',
-            'Vergiler: [ONAY BEKLİYOR: fiyatlara vergilerin dahil olup olmadığı].',
+            'Ödemeler Polar üzerinden alınır; ülkene göre uygulanan vergiler ödeme ekranında ayrıca gösterilir.',
             'Para çekme alt sınırı 20 USD; transfer ücreti çekilen tutardan düşer.',
         ],
     ],
@@ -191,7 +238,7 @@ return [
         'title' => 'Hova Music',
         'lead' => 'Hova Music, bağımsız sanatçılar ve plak şirketleri için bir müzik dağıtım platformudur.',
         'story_title' => 'Hikâye',
-        'story' => '[ONAY BEKLİYOR: kuruluş hikâyesi ve ekip]',
+        'story' => 'Hova Music, bağımsız müzisyenlerin dağıtım sürecinde en çok zorlandığı üç şeyi çözmek için kuruldu: belirsiz ret sebepleri, okunamayan raporlar ve geç gelen ödemeler. Bu yüzden her yayına bir insan bakıyor, her kuruşu hesap hareketlerinde gösteriyor ve para çekme taleplerini tek tek kontrol ediyoruz. Londra merkezli Hova Network Ltd tarafından işletiliyoruz.',
         'principles_title' => 'Nasıl çalışıyoruz',
         'principles' => [
             ['title' => 'İnsan incelemesi', 'body' => 'Mağazalara giden her yayın ekibimizden biri tarafından incelenir.'],
@@ -199,14 +246,14 @@ return [
             ['title' => 'Elle yapılan ödemeler', 'body' => 'Para çekme talepleri tek tek kontrol edilir ve Wise ile gönderilir.'],
         ],
         'company_title' => 'Şirket bilgileri',
-        'company' => '[ONAY BEKLİYOR: şirket unvanı, adres, vergi dairesi ve numarası, MERSİS numarası]',
+        'company' => 'Hova Network Ltd · İngiltere ve Galler\'de kayıtlı özel limited şirket · Şirket no: 17257347 · Kayıtlı adres: Suite 10889, 5 Brayford Square, London, E1 0SG, Birleşik Krallık',
     ],
 
     'contact' => [
         'eyebrow' => 'İletişim',
         'title' => 'Bize yaz',
         'lead' => 'Formu doldur; mesajın ekibimize ulaşır ve e-posta adresinden dönüş yaparız.',
-        'response_time' => 'Yanıt süresi: [ONAY BEKLİYOR: yanıt süresi].',
+        'response_time' => 'Mesajlara iş günlerinde, sırayla dönüş yapıyoruz.',
         'email_label' => 'E-posta',
         'name' => 'Adın',
         'email' => 'E-posta adresin',

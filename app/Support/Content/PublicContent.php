@@ -4,6 +4,7 @@ namespace App\Support\Content;
 
 use App\Enums\AccountType;
 use App\Models\Faq;
+use App\Models\InstagramPost;
 use App\Models\Plan;
 use App\Models\Platform;
 use App\Models\Post;
@@ -89,5 +90,19 @@ class PublicContent
             ->latest('published_at')
             ->limit($limit)
             ->get();
+    }
+
+    /**
+     * Ana sayfadaki Instagram gönderileri; görseli olmayanlar gösterilmez.
+     *
+     * @return Collection<int, InstagramPost>
+     */
+    public function instagramPosts(int $limit = 9): Collection
+    {
+        return ContentCache::remember("instagram:{$limit}", fn (): Collection => InstagramPost::query()
+            ->whereNotNull('image_path')
+            ->latest('posted_at')
+            ->limit($limit)
+            ->get());
     }
 }

@@ -20,6 +20,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(HandleRedirects::class);
+        // Herkese açık sitedeki açık/koyu tema seçimi tarayıcıda yazılır; şifrelenmez.
+        $middleware->encryptCookies(except: ['hm_theme']);
         $middleware->web(append: [SecurityHeaders::class, ThrottleFormSubmissions::class, EnsureAccountIsActive::class, BlockWhileImpersonating::class]);
 
         $middleware->alias([
