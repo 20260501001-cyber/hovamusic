@@ -18,6 +18,7 @@ use App\Support\Settings;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Livewire\Livewire;
 
@@ -183,9 +184,9 @@ class StudioController extends Controller
     /**
      * Kullanıcının ses dosyası geçerli parçaları; uygulama için yalnızca düzenlenebilir yayınlar.
      *
-     * @return \Illuminate\Support\Collection<int, Track>
+     * @return Collection<int, Track>
      */
-    private function masterableTracks(Request $request, bool $editableOnly = false)
+    private function masterableTracks(Request $request, bool $editableOnly = false): Collection
     {
         return Track::query()
             ->whereHas('release', fn ($query) => $query->where('user_id', $request->user()->id))
