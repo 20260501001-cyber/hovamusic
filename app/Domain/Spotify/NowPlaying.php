@@ -2,7 +2,6 @@
 
 namespace App\Domain\Spotify;
 
-use App\Domain\ReleasePages\ReleasePageCover;
 use App\Filament\Pages\SpotifySettings;
 use App\Models\Track;
 use App\Support\Settings;

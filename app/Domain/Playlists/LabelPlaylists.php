@@ -7,6 +7,7 @@ use App\Domain\Spotify\SpotifyUnavailable;
 use App\Enums\ReleaseStatus;
 use App\Models\Genre;
 use App\Models\LabelPlaylist;
+use App\Models\Release;
 use App\Models\Track;
 use App\Support\Images\Canvas;
 use Illuminate\Support\Collection;
@@ -115,7 +116,7 @@ class LabelPlaylists
     /**
      * 2x2 kapak kolajı ve altta playlist adı.
      *
-     * @param  Collection<int, \App\Models\Release>  $releases
+     * @param  Collection<int, Release>  $releases
      */
     public function cover(LabelPlaylist $playlist, Collection $releases): string
     {
