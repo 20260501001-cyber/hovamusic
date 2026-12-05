@@ -25,7 +25,7 @@
     @else
         @php
             $countryOptions = ['' => '—'] + $countries;
-            $entity = $type->value === 'w8bene';
+            $company = $type->isCompany();
         @endphp
 
         <section class="hm-card">
@@ -35,65 +35,41 @@
                 <fieldset class="hm-fieldset">
                     <legend>{{ __('finance.tax_form_page.section_identity') }}</legend>
                     <div class="hm-form-grid hm-form-grid--2">
-                        @if ($entity)
+                        @if ($company)
                             <x-ui.field name="organization_name" :label="__('finance.tax_form_page.organization_name')" :value="$prefill['organization_name']" required />
+                            <x-ui.field name="registration_number" :label="__('finance.tax_form_page.registration_number')" :value="$prefill['registration_number']" mono required />
                             <x-ui.select name="incorporation_country" :label="__('finance.tax_form_page.incorporation_country')" :options="$countryOptions" :selected="$prefill['incorporation_country']" required />
                         @else
                             <x-ui.field name="name" :label="__('finance.tax_form_page.name')" :value="$prefill['name']" autocomplete="name" required />
-                            <x-ui.select name="citizenship" :label="__('finance.tax_form_page.citizenship')" :options="$countryOptions" :selected="$prefill['citizenship']" required />
                             <x-ui.field name="date_of_birth" type="date" :label="__('finance.tax_form_page.date_of_birth')" :value="$prefill['date_of_birth']" required />
                         @endif
                     </div>
                 </fieldset>
 
-                @if ($entity)
-                    <fieldset class="hm-fieldset">
-                        <legend>{{ __('finance.tax_form_page.section_status') }}</legend>
-                        <div class="hm-form-grid hm-form-grid--2">
-                            <x-ui.select name="chapter3_status" :label="__('finance.tax_form_page.chapter3_status')" :options="['' => '—'] + $chapter3" selected="corporation" required />
-                            <x-ui.select name="chapter4_status" :label="__('finance.tax_form_page.chapter4_status')" :options="['' => '—'] + $chapter4" selected="active_nffe" required />
-                            <x-ui.field name="chapter4_other" :label="__('finance.tax_form_page.chapter4_other')" optional />
-                            <x-ui.field name="giin" :label="__('finance.tax_form_page.giin')" mono optional />
-                        </div>
-                    </fieldset>
-                @endif
-
                 <fieldset class="hm-fieldset">
                     <legend>{{ __('finance.tax_form_page.section_address') }}</legend>
-                    <x-ui.field name="address" :label="__('finance.tax_form_page.address')" :value="$prefill['address']" :help="__('finance.tax_form_page.address_help')" required />
+                    <x-ui.field name="address" :label="__('finance.tax_form_page.address')" :value="$prefill['address']" required />
                     <div class="hm-form-grid hm-form-grid--2">
                         <x-ui.field name="city" :label="__('finance.tax_form_page.city')" :value="$prefill['city']" required />
                         <x-ui.select name="country" :label="__('finance.tax_form_page.country')" :options="$countryOptions" :selected="$prefill['country']" required />
                     </div>
-                    <x-ui.field name="mailing_address" :label="__('finance.tax_form_page.mailing_address')" optional />
                 </fieldset>
 
                 <fieldset class="hm-fieldset">
                     <legend>{{ __('finance.tax_form_page.section_tax') }}</legend>
                     <div class="hm-form-grid hm-form-grid--2">
-                        <x-ui.field name="foreign_tin" :label="__('finance.tax_form_page.foreign_tin')" :value="$prefill['foreign_tin']" mono />
-                        <x-ui.field name="us_tin" :label="__('finance.tax_form_page.us_tin')" mono optional />
+                        <x-ui.select name="residence_country" :label="__('finance.tax_form_page.residence_country')" :options="$countryOptions" :selected="$prefill['residence_country']" :help="__('finance.tax_form_page.residence_help')" required />
+                        <x-ui.field name="tax_id" :label="__('finance.tax_form_page.tax_id')" :value="$prefill['tax_id']" :help="__('finance.tax_form_page.tax_id_help')" mono required />
                     </div>
+                    <x-ui.checkbox name="treaty_claim" value="1">{{ __('finance.tax_form_page.treaty_claim') }}</x-ui.checkbox>
+                    <p class="hm-field__help m-0">{{ __('finance.tax_form_page.treaty_help') }}</p>
                 </fieldset>
-
-                @unless ($entity)
-                    <fieldset class="hm-fieldset">
-                        <legend>{{ __('finance.tax_form_page.section_treaty') }}</legend>
-                        <p class="hm-field__help m-0">{{ __('finance.tax_form_page.treaty_help') }}</p>
-                        <div class="hm-form-grid hm-form-grid--2">
-                            <x-ui.select name="treaty_country" :label="__('finance.tax_form_page.treaty_country')" :options="$countryOptions" :selected="$prefill['treaty_country']" />
-                            <x-ui.field name="treaty_article" :label="__('finance.tax_form_page.treaty_article')" optional />
-                            <x-ui.field name="treaty_rate" :label="__('finance.tax_form_page.treaty_rate')" inputmode="decimal" mono optional />
-                            <x-ui.field name="treaty_income_type" :label="__('finance.tax_form_page.treaty_income_type')" optional />
-                        </div>
-                    </fieldset>
-                @endunless
 
                 <fieldset class="hm-fieldset">
                     <legend>{{ __('finance.tax_form_page.section_sign') }}</legend>
                     <div class="hm-form-grid hm-form-grid--2">
                         <x-ui.field name="signed_name" :label="__('finance.tax_form_page.signed_name')" autocomplete="off" required />
-                        @if ($entity)
+                        @if ($company)
                             <x-ui.field name="signer_capacity" :label="__('finance.tax_form_page.signer_capacity')" required />
                         @endif
                     </div>

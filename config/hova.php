@@ -40,6 +40,11 @@ return [
         // Gerçek ücret ödeme yapılınca admin tarafından girilir.
         'wise_fee_fixed_usd' => '0',
         'wise_fee_pct' => '0',
+        // Birleşik Krallık dışındaki hak sahiplerine ödemede gelir vergisi kesintisi (%).
+        // Muhasebe görüşü alınana kadar 0. Anlaşma oranı, çifte vergilendirmeyi önleme
+        // anlaşmasından yararlandığını beyan edenlere uygulanır (Türkiye için %10).
+        'withholding_rate_pct' => '0',
+        'withholding_treaty_rate_pct' => '0',
         // Google Search Console doğrulama kodu (meta etiketi içeriği).
         'google_site_verification' => '',
         // İletişim formu mesajlarının gönderileceği adres; boşsa MAIL_FROM_ADDRESS.

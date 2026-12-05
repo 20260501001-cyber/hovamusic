@@ -29,34 +29,35 @@ beforeEach(function () {
  * @param  array<string, mixed>  $overrides
  * @return array<string, mixed>
  */
-function w8benData(array $overrides = []): array
+function residenceData(array $overrides = []): array
 {
     return array_merge([
         'name' => 'Deniz Yılmaz',
-        'citizenship' => 'tr',
         'date_of_birth' => '1990-01-01',
+        'residence_country' => 'tr',
+        'tax_id' => '12345678901',
         'address' => 'Test Mah. 1',
         'city' => 'İstanbul 34000',
         'country' => 'TR',
-        'foreign_tin' => '12345678901',
-        'treaty_country' => 'TR',
+        'treaty_claim' => '1',
         'signed_name' => '  deniz   yılmaz ',
         'certify' => '1',
         'esign' => '1',
     ], $overrides);
 }
 
-it('signs a W-8BEN, stores the PDF privately and makes it the valid form', function () {
+it('signs a tax residence declaration, stores the PDF privately and makes it the valid form', function () {
     $this->actingAs($this->user)
-        ->post(route('panel.tax-form.store'), w8benData())
+        ->post(route('panel.tax-form.store'), residenceData())
         ->assertRedirect(route('panel.tax-form.create'))
         ->assertSessionHasNoErrors();
 
     $form = TaxForm::query()->sole();
 
-    expect($form->form_type)->toBe(TaxFormType::W8Ben)
+    expect($form->form_type)->toBe(TaxFormType::ResidenceIndividual)
         ->and($form->status)->toBe('valid')
-        ->and($form->data['citizenship'])->toBe('TR')
+        ->and($form->data['residence_country'])->toBe('TR')
+        ->and($form->data['treaty_claim'])->toBe('1')
         ->and($form->ip_address)->not->toBeNull()
         ->and($form->expires_at->toDateString())->toBe(now()->addYears(3)->endOfYear()->toDateString())
         ->and(Storage::disk('private')->get($form->pdf_path))->toStartWith('%PDF')
@@ -64,21 +65,51 @@ it('signs a W-8BEN, stores the PDF privately and makes it the valid form', funct
         ->and(app(Withdrawals::class)->validTaxForm($this->user)?->is($form))->toBeTrue();
 });
 
-it('requires the signature to match the name on the form', function () {
+it('records a declaration without a treaty claim when the box is left empty', function () {
+    $this->actingAs($this->user)->post(route('panel.tax-form.store'), residenceData(['treaty_claim' => null]))->assertSessionHasNoErrors();
+
+    expect(TaxForm::query()->sole()->data['treaty_claim'])->toBeNull();
+});
+
+it('asks companies for their registration details', function () {
+    $this->user->profile->update(['entity_type' => 'company', 'company_name' => 'Örnek Plak Ltd']);
+
     $this->actingAs($this->user)
-        ->post(route('panel.tax-form.store'), w8benData(['signed_name' => 'Başka Biri']))
+        ->post(route('panel.tax-form.store'), residenceData())
+        ->assertSessionHasErrors(['organization_name', 'registration_number', 'incorporation_country', 'signer_capacity']);
+
+    $this->actingAs($this->user)
+        ->post(route('panel.tax-form.store'), residenceData([
+            'organization_name' => 'Örnek Plak Ltd',
+            'registration_number' => '123456',
+            'incorporation_country' => 'TR',
+            'signer_capacity' => 'Müdür',
+            'signed_name' => 'Deniz Yılmaz',
+        ]))
+        ->assertSessionHasNoErrors();
+
+    expect(TaxForm::query()->sole()->form_type)->toBe(TaxFormType::ResidenceCompany);
+});
+
+it('requires the signature to match the name on the declaration', function () {
+    $this->actingAs($this->user)
+        ->post(route('panel.tax-form.store'), residenceData(['signed_name' => 'Başka Biri']))
         ->assertSessionHasErrors('signed_name');
 
     $this->actingAs($this->user)
-        ->post(route('panel.tax-form.store'), w8benData(['certify' => null]))
+        ->post(route('panel.tax-form.store'), residenceData(['certify' => null]))
         ->assertSessionHasErrors('certify');
+
+    $this->actingAs($this->user)
+        ->post(route('panel.tax-form.store'), residenceData(['tax_id' => '']))
+        ->assertSessionHasErrors('tax_id');
 
     expect(TaxForm::query()->count())->toBe(0);
 });
 
-it('supersedes the previous form when a new one is signed', function () {
-    $this->actingAs($this->user)->post(route('panel.tax-form.store'), w8benData());
-    $this->actingAs($this->user)->post(route('panel.tax-form.store'), w8benData(['city' => 'Ankara']));
+it('supersedes the previous declaration when a new one is signed', function () {
+    $this->actingAs($this->user)->post(route('panel.tax-form.store'), residenceData());
+    $this->actingAs($this->user)->post(route('panel.tax-form.store'), residenceData(['city' => 'Ankara']));
 
     $forms = TaxForm::query()->orderBy('id')->get();
 
@@ -86,8 +117,27 @@ it('supersedes the previous form when a new one is signed', function () {
         ->and(app(Withdrawals::class)->validTaxForm($this->user)?->data['city'])->toBe('Ankara');
 });
 
+it('keeps accepting a W-8BEN signed before the change until it expires', function () {
+    $legacy = new TaxForm([
+        'form_type' => TaxFormType::W8Ben,
+        'data' => ['name' => 'Deniz Yılmaz', 'country' => 'TR'],
+        'signed_name' => 'Deniz Yılmaz',
+        'signed_at' => now()->subYear(),
+        'status' => 'valid',
+        'expires_at' => now()->addYear()->toDateString(),
+    ]);
+    $legacy->user()->associate($this->user);
+    $legacy->save();
+
+    expect(app(Withdrawals::class)->validTaxForm($this->user)?->is($legacy))->toBeTrue();
+
+    $legacy->update(['expires_at' => now()->subDay()->toDateString()]);
+
+    expect(app(Withdrawals::class)->validTaxForm($this->user))->toBeNull();
+});
+
 it('lets only the owner and finance admins download the PDF', function () {
-    $this->actingAs($this->user)->post(route('panel.tax-form.store'), w8benData());
+    $this->actingAs($this->user)->post(route('panel.tax-form.store'), residenceData());
     $form = TaxForm::query()->sole();
 
     $this->actingAs($this->user)
@@ -109,7 +159,7 @@ it('lets only the owner and finance admins download the PDF', function () {
 });
 
 it('never exposes sequential ids in tax form links', function () {
-    $this->actingAs($this->user)->post(route('panel.tax-form.store'), w8benData());
+    $this->actingAs($this->user)->post(route('panel.tax-form.store'), residenceData());
     $form = TaxForm::query()->sole();
 
     expect(route('panel.tax-form.download', $form))->toContain($form->ulid);
@@ -117,11 +167,11 @@ it('never exposes sequential ids in tax form links', function () {
     $this->actingAs($this->user)->get('/panel/hesap/vergi-formu/'.$form->id.'/pdf')->assertNotFound();
 });
 
-it('asks for billing details before a form can be signed', function () {
+it('asks for billing details before a declaration can be signed', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
-        ->post(route('panel.tax-form.store'), w8benData())
+        ->post(route('panel.tax-form.store'), residenceData())
         ->assertRedirect(route('panel.finance.profile'));
 
     expect(TaxForm::query()->count())->toBe(0);

@@ -15,28 +15,15 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
- * W-8BEN (bireysel) ve W-8BEN-E (şirket) formu: profil bilgileriyle doldurulur,
- * kullanıcı adını yazıp beyanı onaylayarak elektronik olarak imzalar; form PDF
- * olarak saklanır. Yeni form öncekini geçersiz kılar. Form, imza yılından sonraki
- * üçüncü takvim yılının sonuna kadar geçerlidir.
+ * Vergi mukimliği beyanı (bireysel ve şirket): profil bilgileriyle doldurulur,
+ * kullanıcı adını yazıp beyanı onaylayarak elektronik olarak imzalar; beyan PDF
+ * olarak saklanır. Yeni beyan öncekini geçersiz kılar. Beyan, imza yılından sonraki
+ * üçüncü takvim yılının sonuna kadar geçerlidir. Mukimlik ülkesi ve anlaşma beyanı
+ * para çekmedeki stopaj oranını belirler (bkz. Withholding).
  */
 class TaxForms
 {
     public const DISK = 'private';
-
-    /**
-     * W-8BEN-E Bölüm I satır 4 (Chapter 3 statüsü) için temel seçenekler.
-     *
-     * @var list<string>
-     */
-    public const CHAPTER3_STATUSES = ['corporation', 'partnership', 'disregarded_entity', 'simple_trust', 'grantor_trust', 'complex_trust', 'estate', 'foreign_government', 'tax_exempt_organization', 'private_foundation', 'international_organization'];
-
-    /**
-     * W-8BEN-E Bölüm I satır 5 (Chapter 4 / FATCA statüsü) için temel seçenekler.
-     *
-     * @var list<string>
-     */
-    public const CHAPTER4_STATUSES = ['active_nffe', 'passive_nffe', 'publicly_traded_nffe', 'exempt_beneficial_owner', 'nonreporting_iga_ffi', 'other'];
 
     public function typeFor(User $user): TaxFormType
     {
@@ -55,14 +42,14 @@ class TaxForms
         return [
             'name' => $profile?->legal_name ?? $user->name,
             'organization_name' => $profile?->company_name,
-            'citizenship' => $profile?->citizenship ?? $profile?->country,
+            'registration_number' => null,
             'incorporation_country' => $profile?->country,
+            'residence_country' => $profile?->country,
+            'tax_id' => $profile?->tax_id,
             'address' => $profile?->address_line,
             'city' => trim(($profile?->city ?? '').' '.($profile?->postal_code ?? '')) ?: null,
             'country' => $profile?->country,
-            'foreign_tin' => $profile?->tax_id,
             'date_of_birth' => $profile?->date_of_birth,
-            'treaty_country' => $profile?->country,
         ];
     }
 
@@ -108,7 +95,7 @@ class TaxForms
         $options->setChroot(resource_path('views/pdf'));
 
         $dompdf = new Dompdf($options);
-        $dompdf->loadHtml(view('pdf.tax-form', [
+        $dompdf->loadHtml(view('pdf.tax-residence', [
             'form' => $form,
             'data' => $form->data,
             'user' => $user,

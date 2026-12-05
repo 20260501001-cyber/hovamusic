@@ -27,8 +27,6 @@ class TaxFormController extends Controller
             'current' => $withdrawals->validTaxForm($user),
             'profileComplete' => $user->profile?->isComplete() ?? false,
             'countries' => Countries::options(),
-            'chapter3' => collect(TaxForms::CHAPTER3_STATUSES)->mapWithKeys(fn (string $s): array => [$s => __('finance.tax_forms.chapter3.'.$s)])->all(),
-            'chapter4' => collect(TaxForms::CHAPTER4_STATUSES)->mapWithKeys(fn (string $s): array => [$s => __('finance.tax_forms.chapter4.'.$s)])->all(),
         ]);
     }
 
@@ -50,7 +48,7 @@ class TaxFormController extends Controller
         Gate::authorize('view', $taxForm);
         abort_if($taxForm->pdf_path === null || ! Storage::disk(TaxForms::DISK)->exists($taxForm->pdf_path), 404);
 
-        $name = ($taxForm->form_type->value === 'w8bene' ? 'W-8BEN-E' : 'W-8BEN').'-'.$taxForm->signed_at->format('Y-m-d').'.pdf';
+        $name = $taxForm->form_type->fileName().'-'.$taxForm->signed_at->format('Y-m-d').'.pdf';
 
         return Storage::disk(TaxForms::DISK)->download($taxForm->pdf_path, $name, ['Content-Type' => 'application/pdf']);
     }

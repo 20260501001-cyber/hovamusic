@@ -11,6 +11,7 @@ enum LedgerEntryType: string
     case WithdrawalRelease = 'withdrawal_release';
     case WithdrawalPaid = 'withdrawal_paid';
     case WithdrawalFee = 'withdrawal_fee';
+    case WithholdingTax = 'withholding_tax';
     case Adjustment = 'adjustment';
 
     public function label(): string

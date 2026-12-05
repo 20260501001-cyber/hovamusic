@@ -205,7 +205,7 @@ function believeCsv(array $rows, string $delimiter = ';'): string
 }
 
 /**
- * Para çekme ön koşulları: tam fatura bilgisi, ödeme bilgisi ve geçerli vergi formu.
+ * Para çekme ön koşulları: tam fatura bilgisi, ödeme bilgisi ve geçerli vergi mukimliği beyanı.
  */
 function readyForWithdrawal(User $user): void
 {
@@ -232,8 +232,8 @@ function readyForWithdrawal(User $user): void
     $method->save();
 
     $form = new TaxForm([
-        'form_type' => TaxFormType::W8Ben,
-        'data' => ['name' => 'Deniz Yılmaz'],
+        'form_type' => TaxFormType::ResidenceIndividual,
+        'data' => ['name' => 'Deniz Yılmaz', 'residence_country' => 'TR', 'treaty_claim' => '1'],
         'signed_name' => 'Deniz Yılmaz',
         'signed_at' => now(),
         'status' => 'valid',

@@ -34,3 +34,22 @@ it('remembers the chosen theme from the cookie and defaults to dark', function (
     $this->get(route('home'))->assertSee('data-theme="dark"', false);
     $this->withUnencryptedCookie('hm_theme', 'light')->get(route('home'))->assertSee('data-theme="light"', false);
 });
+
+it('publishes a new legal version and fixes posts and faqs that still mention W-8 forms', function () {
+    $terms = LegalDocument::query()->where('slug', 'uyelik-sozlesmesi')->firstOrFail();
+    LegalDocumentVersion::query()->create(['legal_document_id' => $terms->id, 'version' => 1, 'body' => "9.3. İlk talepten önce fatura bilgileri, ödeme bilgileri ve vergi formu (W-8BEN veya W-8BEN-E) tamamlanmalıdır. Ödemeler Wise ile gönderilir; transfer ücreti çekilen tutardan düşer.\n", 'published_at' => now()->subDay()]);
+    Post::query()->create(['locale' => 'tr', 'title' => 'Kazanç', 'slug' => 'dijital-muzikten-kazanc-nasil-hesaplanir', 'body' => 'İlk talepten önce fatura bilgilerini, ödeme bilgilerini ve vergi formunu (bireyler için W-8BEN, şirketler için W-8BEN-E) tamamlarsın. Sonu.', 'status' => 'published', 'published_at' => now()->subDay()]);
+    $faq = Faq::query()->create(['locale' => 'tr', 'group' => 'Kazanç', 'question' => 'Neden ABD vergi formu istiyorsunuz?', 'answer' => 'Ödemelerde ABD vergi mevzuatına uyum için bireysel hesaplarda W-8BEN, şirketlerde W-8BEN-E formu gerekir. Form fatura bilgilerinle doldurulur; sen kontrol edip elektronik olarak imzalarsın.', 'is_published' => true, 'show_on_home' => false, 'sort' => 1]);
+
+    $this->seed(SiteContentSeeder::class);
+    $this->seed(SiteContentSeeder::class);
+
+    $versions = $terms->versions()->get();
+
+    expect($versions)->toHaveCount(2)
+        ->and($versions->first()->version)->toBe(2)
+        ->and($versions->first()->body)->not->toContain('W-8BEN')->toContain('vergi mukimliği beyanı')->toContain('HMRC')
+        ->and(Post::query()->where('slug', 'dijital-muzikten-kazanc-nasil-hesaplanir')->value('body'))->not->toContain('W-8BEN')->toEndWith('Sonu.')
+        ->and($faq->fresh()->question)->toBe('Neden vergi mukimliği beyanı istiyorsunuz?')
+        ->and($faq->fresh()->answer)->not->toContain('W-8BEN');
+});

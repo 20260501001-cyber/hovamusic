@@ -17,8 +17,8 @@ use Filament\Schemas\Schema;
 use UnitEnum;
 
 /**
- * Para çekme talebinde gösterilen tahmini Wise ücreti. Gerçek ücret ödeme sırasında
- * talebe girilir.
+ * Para çekme talebinde gösterilen tahmini Wise ücreti (gerçek ücret ödeme sırasında
+ * talebe girilir) ve Birleşik Krallık dışındaki hak sahiplerine uygulanan stopaj oranları.
  *
  * @property-read Schema $form
  */
@@ -36,7 +36,7 @@ class FinanceSettings extends Page
 
     protected static ?int $navigationSort = 90;
 
-    private const KEYS = ['wise_fee_fixed_usd', 'wise_fee_pct'];
+    private const KEYS = ['wise_fee_fixed_usd', 'wise_fee_pct', 'withholding_rate_pct', 'withholding_treaty_rate_pct'];
 
     /**
      * @var array<string, mixed>|null
@@ -70,6 +70,18 @@ class FinanceSettings extends Page
                     ->suffix('%')
                     ->helperText('Talep tutarına uygulanır. Tahmini ücret = sabit + tutar × yüzde.')
                     ->regex('/^\d{1,2}(\.\d{1,3})?$/')
+                    ->required(),
+                TextInput::make('withholding_rate_pct')
+                    ->label('Stopaj: temel oran')
+                    ->suffix('%')
+                    ->helperText('Birleşik Krallık mukimi olmayan ve anlaşma beyanı vermeyen hak sahiplerine. Muhasebe görüşü alınana kadar 0 bırak. Yeni talepler için geçerlidir.')
+                    ->regex('/^\d{1,2}(\.\d{1,2})?$/')
+                    ->required(),
+                TextInput::make('withholding_treaty_rate_pct')
+                    ->label('Stopaj: anlaşma oranı')
+                    ->suffix('%')
+                    ->helperText('Vergi mukimliği beyanında çifte vergilendirmeyi önleme anlaşmasından yararlandığını beyan edenlere (Türkiye–Birleşik Krallık anlaşmasında üst sınır %10). Kesinti tutarları üç ayda bir HMRC\'ye bildirilip ödenir.')
+                    ->regex('/^\d{1,2}(\.\d{1,2})?$/')
                     ->required(),
             ]);
     }

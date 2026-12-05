@@ -14,11 +14,11 @@ Kişisel verileriniz, veri sorumlusu sıfatıyla aşağıda bilgileri yer alan �
 
 Hizmetlerimizi kullanmanıza bağlı olarak aşağıdaki kişisel veri kategorileri işlenebilir:
 
-- **Kimlik:** Ad, soyad, sanatçı adı, doğum tarihi (vergi formu için).
+- **Kimlik:** Ad, soyad, sanatçı adı, doğum tarihi (vergi mukimliği beyanı için).
 - **İletişim:** E-posta adresi, telefon numarası, posta adresi.
 - **Müşteri işlem:** Hesap türü, plan ve abonelik bilgileri, sipariş kayıtları, destek talepleri ve yazışmalar.
 - **Finans:** Fatura bilgileri, banka hesap bilgileri (IBAN, SWIFT/BIC), ödeme ve para çekme kayıtları, kazanç ve bakiye hareketleri.
-- **Vergi:** W-8BEN / W-8BEN-E formunda yer alan bilgiler, vergi kimlik numarası, vergi mukimi olunan ülke.
+- **Vergi:** Vergi mukimliği beyanında yer alan bilgiler: vergi mukimi olunan ülke, vergi kimlik numarası, çifte vergilendirmeyi önleme anlaşması beyanı; ödemelerden yapılan vergi kesintileri.
 - **İçerik:** Yüklediğiniz ses kayıtları, kapak görselleri, şarkı sözleri, künye bilgileri, Spotify ve Apple Music profil bağlantıları.
 - **İşlem güvenliği:** IP adresi, oturum ve giriş kayıtları, iki adımlı doğrulama bilgileri, cihaz ve tarayıcı bilgileri.
 - **Pazarlama:** Açık rızanız olması hâlinde iletişim tercihleri.
@@ -33,7 +33,7 @@ Hizmetlerimizi kullanmanıza bağlı olarak aşağıdaki kişisel veri kategoril
 | Yayınların hazırlanması, incelenmesi ve dijital mağazalara iletilmesi | Sözleşmenin kurulması ve ifası | Sözleşmenin ifası |
 | Satış raporlarının işlenmesi, kazancın hesaplanması ve ödenmesi | Sözleşmenin ifası; hukuki yükümlülük | Sözleşmenin ifası; hukuki yükümlülük |
 | Abonelik ödemelerinin alınması ve faturalandırma | Sözleşmenin ifası; hukuki yükümlülük | Sözleşmenin ifası; hukuki yükümlülük |
-| Vergi mevzuatına uyum (ABD vergi formları dahil) | Hukuki yükümlülük | Hukuki yükümlülük |
+| Vergi mevzuatına uyum (Birleşik Krallık gelir vergisi kesintisi ve HMRC bildirimleri dahil) | Hukuki yükümlülük | Hukuki yükümlülük |
 | Hesap güvenliği, dolandırıcılık ve telif ihlallerinin önlenmesi | Meşru menfaat | Meşru menfaat |
 | Destek taleplerinin yanıtlanması | Sözleşmenin ifası; meşru menfaat | Sözleşmenin ifası; meşru menfaat |
 | Hizmetle ilgili zorunlu bildirimler | Sözleşmenin ifası | Sözleşmenin ifası |

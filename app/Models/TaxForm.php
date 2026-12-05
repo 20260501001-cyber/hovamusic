@@ -10,7 +10,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Elektronik imzalı W-8BEN / W-8BEN-E. Form verisi şifreli JSON; PDF özel diskte.
+ * Elektronik imzalı vergi mukimliği beyanı (eski kayıtlarda W-8BEN / W-8BEN-E).
+ * Form verisi şifreli JSON; PDF özel diskte.
  * Form, imza yılından sonraki üçüncü takvim yılının sonuna kadar geçerlidir.
  */
 #[Fillable(['form_type', 'data', 'signed_name', 'signer_capacity', 'signed_at', 'ip_address', 'user_agent', 'pdf_path', 'pdf_sha256', 'status', 'expires_at'])]
