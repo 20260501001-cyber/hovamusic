@@ -29,7 +29,7 @@ Bakiyen kayıtlarının toplamıdır: her kazanç, düzeltme ve ödeme hesap har
 
 ## Para çekme
 
-Çekilebilir bakiyen **en az 20 USD** olduğunda para çekme talebi oluşturabilirsin. İlk talepten önce fatura bilgilerini, ödeme bilgilerini ve vergi formunu (bireyler için W-8BEN, şirketler için W-8BEN-E) tamamlarsın. Ödemeler Wise ile banka hesabına gönderilir; talep ekranında tahmini transfer ücretini görürsün.
+Çekilebilir bakiyen **en az 20 USD** olduğunda para çekme talebi oluşturabilirsin. İlk talepten önce fatura bilgilerini, ödeme bilgilerini ve vergi mukimliği beyanını tamamlarsın. Hova Network Ltd Birleşik Krallık'ta kayıtlı olduğu için bu beyanda hangi ülkenin vergi mukimi olduğunu belirtirsin; Birleşik Krallık mevzuatı gerektirirse ödemeden vergi kesintisi yapılır ve bu kesinti hesap hareketlerinde ayrı satır olarak görünür. Ödemeler Wise ile banka hesabına gönderilir; talep ekranında tahmini transfer ücretini görürsün.
 
 ## Dağıtım gelirinin dışında kalanlar
 

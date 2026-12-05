@@ -5,6 +5,7 @@ namespace App\Domain\Finance;
 use App\Enums\EntityType;
 use App\Enums\LedgerBucket;
 use App\Enums\LedgerEntryType;
+use App\Enums\TaxFormType;
 use App\Enums\WithdrawalStatus;
 use App\Models\Admin;
 use App\Models\TaxForm;
@@ -19,8 +20,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * Para çekme. Talep tutarı kullanılabilir kovadan rezerve kovaya geçer. Ret tutarı
  * geri taşır. Ödeme sonrası admin gerçek Wise ücretini ve gönderilen tutarı girer;
- * deftere net ödeme ve ücret ayrı kayıt olarak düşer. Wise ücreti talep tutarından
- * düşülür.
+ * deftere net ödeme, ücret ve varsa stopaj ayrı kayıt olarak düşer. Wise ücreti ve
+ * stopaj talep tutarından düşülür; stopaj oranı talep anında sabitlenir.
  */
 class Withdrawals
 {
@@ -29,6 +30,7 @@ class Withdrawals
     public function __construct(
         private readonly Ledger $ledger,
         private readonly Settings $settings,
+        private readonly Withholding $withholding,
     ) {}
 
     /**
@@ -43,15 +45,15 @@ class Withdrawals
     }
 
     /**
-     * Hesap türüne uygun (bireysel W-8BEN, şirket W-8BEN-E), süresi dolmamış son form.
+     * Hesap türüne uygun, süresi dolmamış son vergi mukimliği beyanı (ya da eski W-8 formu).
      */
     public function validTaxForm(User $user): ?TaxForm
     {
-        $type = ($user->profile?->entity_type ?? EntityType::Individual)->taxForm();
+        $types = ($user->profile?->entity_type ?? EntityType::Individual)->acceptedTaxForms();
 
         return $user->taxForms()
             ->where('status', 'valid')
-            ->where('form_type', $type)
+            ->whereIn('form_type', array_map(fn (TaxFormType $type): string => $type->value, $types))
             ->latest('signed_at')
             ->get()
             ->first(fn (TaxForm $form): bool => $form->isValid());
@@ -95,12 +97,14 @@ class Withdrawals
         $taxForm = $this->validTaxForm($user) ?? throw new WithdrawalNotAllowed(__('finance.withdrawals.errors.tax_form'));
         $method = $user->payoutMethod ?? throw new WithdrawalNotAllowed(__('finance.withdrawals.errors.payout_method'));
         $fee = $this->estimatedFee($amount);
+        $rate = $this->withholding->rateFor($taxForm);
+        $withheld = $this->withholding->amount($amount, $rate);
 
-        if ($fee->isGreaterThanOrEqualTo($amount)) {
+        if ($fee->plus($withheld)->isGreaterThanOrEqualTo($amount)) {
             throw new WithdrawalNotAllowed(__('finance.withdrawals.errors.fee'));
         }
 
-        $withdrawal = DB::transaction(function () use ($user, $amount, $taxForm, $method, $fee): Withdrawal {
+        $withdrawal = DB::transaction(function () use ($user, $amount, $taxForm, $method, $fee, $rate, $withheld): Withdrawal {
             $this->ledger->lock($user);
 
             if ($user->withdrawals()->whereIn('status', [WithdrawalStatus::Pending, WithdrawalStatus::Approved])->exists()) {
@@ -117,6 +121,8 @@ class Withdrawals
                 'payout_snapshot' => $method->snapshot(),
                 'payout_currency' => $method->currency,
                 'estimated_fee_usd' => (string) $fee,
+                'withholding_rate' => (string) $rate,
+                'estimated_withholding_usd' => (string) $withheld,
                 'tax_form_id' => $taxForm->id,
                 'status' => WithdrawalStatus::Pending,
             ]);
@@ -174,8 +180,10 @@ class Withdrawals
     {
         $fee = Money::payout($feeUsd);
         $amount = Money::payout((string) $withdrawal->amount_usd);
+        $rate = Money::of((string) $withdrawal->withholding_rate);
+        $withheld = $this->withholding->amount($amount, $rate);
 
-        if ($fee->isNegative() || $fee->isGreaterThanOrEqualTo($amount)) {
+        if ($fee->isNegative() || $fee->plus($withheld)->isGreaterThanOrEqualTo($amount)) {
             throw new WithdrawalNotAllowed(__('finance.withdrawals.errors.fee'));
         }
 
@@ -183,8 +191,8 @@ class Withdrawals
             throw new WithdrawalNotAllowed(__('finance.withdrawals.errors.paid_amount'));
         }
 
-        return $this->change($withdrawal, [WithdrawalStatus::Approved], function (Withdrawal $locked) use ($admin, $fee, $amount, $paidAmount, $reference): void {
-            $net = $amount->minus($fee);
+        return $this->change($withdrawal, [WithdrawalStatus::Approved], function (Withdrawal $locked) use ($admin, $fee, $amount, $rate, $withheld, $paidAmount, $reference): void {
+            $net = $amount->minus($fee)->minus($withheld);
             $user = $locked->user;
 
             $this->ledger->post($user, LedgerBucket::Reserved, LedgerEntryType::WithdrawalPaid, $net->negated(), $locked,
@@ -195,9 +203,15 @@ class Withdrawals
                     __('finance.ledger.withdrawal_fee'), actor: $admin);
             }
 
+            if ($withheld->isPositive()) {
+                $this->ledger->post($user, LedgerBucket::Reserved, LedgerEntryType::WithholdingTax, $withheld->negated(), $locked,
+                    __('finance.ledger.withholding_tax', ['rate' => str_replace('.', ',', (string) $rate->stripTrailingZeros())]), actor: $admin);
+            }
+
             $locked->forceFill([
                 'status' => WithdrawalStatus::Paid,
                 'fee_usd' => (string) $fee,
+                'withholding_usd' => (string) $withheld,
                 'net_usd' => (string) $net,
                 'paid_amount' => (string) Money::payout($paidAmount),
                 'wise_reference' => $reference !== null ? mb_substr(trim($reference), 0, 120) : null,

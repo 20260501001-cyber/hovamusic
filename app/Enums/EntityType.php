@@ -14,6 +14,18 @@ enum EntityType: string
 
     public function taxForm(): TaxFormType
     {
-        return $this === self::Company ? TaxFormType::W8BenE : TaxFormType::W8Ben;
+        return $this === self::Company ? TaxFormType::ResidenceCompany : TaxFormType::ResidenceIndividual;
+    }
+
+    /**
+     * Para çekmede geçerli sayılan form türleri: güncel beyan ve eski W-8 formu.
+     *
+     * @return list<TaxFormType>
+     */
+    public function acceptedTaxForms(): array
+    {
+        return $this === self::Company
+            ? [TaxFormType::ResidenceCompany, TaxFormType::W8BenE]
+            : [TaxFormType::ResidenceIndividual, TaxFormType::W8Ben];
     }
 }

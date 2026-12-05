@@ -32,7 +32,7 @@ class FinanceSection
                         ? $record->payoutMethod->maskedAccount().' · '.$record->payoutMethod->currency.' · '.$record->payoutMethod->bank_country
                         : null)
                     ->placeholder('Girilmedi'),
-                TextEntry::make('tax_form')->label('Vergi formu')
+                TextEntry::make('tax_form')->label('Vergi beyanı')
                     ->state(function (User $record): ?string {
                         $form = app(Withdrawals::class)->validTaxForm($record);
 

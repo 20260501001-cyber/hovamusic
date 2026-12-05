@@ -54,13 +54,17 @@
                 <x-ui.alert tone="info" :title="__('finance.withdrawals_page.open_notice')" />
             @else
                 <form method="POST" action="{{ route('panel.withdrawals.store') }}" class="grid gap-4" style="max-width: 420px" novalidate
-                    data-fee-estimate data-fee-fixed="{{ $feeFixed }}" data-fee-pct="{{ $feePct }}">
+                    data-fee-estimate data-fee-fixed="{{ $feeFixed }}" data-fee-pct="{{ $feePct }}" data-withholding-pct="{{ $withholdingPct }}">
                     @csrf
                     <x-ui.field name="amount" :label="__('finance.withdrawals_page.amount')" inputmode="decimal" autocomplete="off" mono required
                         :help="__('finance.withdrawals_page.amount_help', ['min' => Format::money($minimum)])" data-fee-input />
                     <dl class="hm-kv">
                         <dt>{{ __('finance.withdrawals_page.fee_estimate') }}</dt>
                         <dd class="hm-num" data-fee-output>—</dd>
+                        @if ($withholdingPct !== '0')
+                            <dt>{{ __('finance.withdrawals_page.withholding_estimate', ['rate' => str_replace('.', ',', $withholdingPct)]) }}</dt>
+                            <dd class="hm-num" data-withholding-output>—</dd>
+                        @endif
                         <dt>{{ __('finance.withdrawals_page.net_estimate') }}</dt>
                         <dd class="hm-num" data-net-output>—</dd>
                         @if ($payoutMethod)
@@ -69,6 +73,9 @@
                         @endif
                     </dl>
                     <p class="hm-field__help m-0">{{ __('finance.withdrawals_page.fee_formula', ['fixed' => Format::money($feeFixed), 'pct' => str_replace('.', ',', $feePct)]) }}</p>
+                    @if ($withholdingPct !== '0')
+                        <p class="hm-field__help m-0">{{ __('finance.withdrawals_page.withholding_help') }}</p>
+                    @endif
                     <div>
                         <x-ui.button type="submit" variant="primary" :loading-text="__('ui.loading')">{{ __('finance.withdrawals_page.submit') }}</x-ui.button>
                     </div>
@@ -107,7 +114,12 @@
                                         {{ Format::money((string) $withdrawal->estimated_fee_usd) }} <span class="hm-muted text-xs">{{ __('finance.withdrawals_page.fee_estimated') }}</span>
                                     @endif
                                 </td>
-                                <td class="text-right hm-num">{{ $withdrawal->net_usd !== null ? Format::money((string) $withdrawal->net_usd) : '—' }}</td>
+                                <td class="text-right hm-num">
+                                    {{ $withdrawal->net_usd !== null ? Format::money((string) $withdrawal->net_usd) : '—' }}
+                                    @if ($withdrawal->withholding_usd !== null && \App\Domain\Finance\Money::of((string) $withdrawal->withholding_usd)->isPositive())
+                                        <span class="hm-muted block text-xs">{{ __('finance.withdrawals_page.withheld', ['amount' => Format::money((string) $withdrawal->withholding_usd)]) }}</span>
+                                    @endif
+                                </td>
                                 <td>
                                     <span @class(['hm-badge', 'hm-badge--success' => $withdrawal->status->value === 'paid', 'hm-badge--warning' => in_array($withdrawal->status->value, ['pending', 'approved'], true), 'hm-badge--danger' => $withdrawal->status->value === 'rejected'])>{{ $withdrawal->status->label() }}</span>
                                     @if ($withdrawal->reject_reason)

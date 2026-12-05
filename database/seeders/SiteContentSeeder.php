@@ -21,6 +21,8 @@ use Illuminate\Support\Carbon;
  *  - Yasal metnin hiç sürümü yoksa 1. sürümü yayımlar; admin panelinden girilmiş
  *    bir sürüm varsa dokunmaz.
  *  - SSS'de yalnızca hâlâ "[ONAY BEKLİYOR" yer tutucusu taşıyan cevabı doldurur.
+ *  - content/revisions.php'deki cümle düzeltmelerini, eski cümle hâlâ duruyorsa
+ *    uygular; yasal metinde bu yeni sürüm olarak yayımlanır.
  * Metinler database/seeders/content altındaki Markdown dosyalarındadır.
  */
 class SiteContentSeeder extends Seeder
@@ -34,6 +36,7 @@ class SiteContentSeeder extends Seeder
         $this->seedPosts($replacements);
         $this->seedLegal($replacements);
         $this->fillFaqPlaceholders();
+        $this->applyRevisions();
 
         LegalDocuments::forget();
         ContentCache::flush();
@@ -114,6 +117,67 @@ class SiteContentSeeder extends Seeder
                 ->where('question', $question)
                 ->where('answer', 'like', '%[ONAY BEKLİYOR%')
                 ->update(['answer' => $answer]);
+        }
+    }
+
+    private function applyRevisions(): void
+    {
+        /** @var array{legal: array<string, array{note: string, replace: array<string, string>}>, posts: array<string, array<string, string>>, faqs: array<string, array<string, string>>} $revisions */
+        $revisions = require self::CONTENT.'/revisions.php';
+
+        foreach ($revisions['legal'] as $slug => $revision) {
+            $document = LegalDocument::query()->where('slug', $slug)->with('currentVersion')->first();
+            $current = $document?->currentVersion;
+
+            if ($current === null) {
+                continue;
+            }
+
+            $body = strtr($current->body, $revision['replace']);
+
+            if ($body === $current->body) {
+                continue;
+            }
+
+            LegalDocumentVersion::query()->create([
+                'legal_document_id' => $document->id,
+                'version' => (int) LegalDocumentVersion::query()->where('legal_document_id', $document->id)->max('version') + 1,
+                'body' => $body,
+                'change_note' => $revision['note'],
+                'published_at' => Carbon::now(),
+            ]);
+        }
+
+        foreach ($revisions['posts'] as $slug => $replace) {
+            $post = Post::query()->where('slug', $slug)->first();
+
+            if ($post !== null && ($body = strtr($post->body, $replace)) !== $post->body) {
+                $post->update(['body' => $body]);
+            }
+        }
+
+        foreach ($revisions['faqs'] as $question => $replace) {
+            $faq = Faq::query()->where('question', $question)->first();
+
+            if ($faq === null) {
+                continue;
+            }
+
+            $newQuestion = $replace['__question'] ?? null;
+            unset($replace['__question']);
+            $answer = strtr($faq->answer, $replace);
+
+            if ($answer === $faq->answer) {
+                continue;
+            }
+
+            $faq->answer = $answer;
+
+            if ($newQuestion !== null && ! Faq::query()->where('question', $newQuestion)->exists()) {
+                $faq->question = $newQuestion;
+            }
+
+            $faq->save();
         }
     }
 

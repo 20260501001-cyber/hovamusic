@@ -72,7 +72,7 @@ beyan ve taahhüt eder.
 
 9.2. Rapor işlendiğinde Kullanıcının aktif planı yoksa kazanç bloke olarak yazılır; Kullanıcı yeniden plan aldığında çekilebilir bakiyeye geçer.
 
-9.3. Çekilebilir bakiye en az 20 USD olduğunda para çekme talebi oluşturulabilir. İlk talepten önce fatura bilgileri, ödeme bilgileri ve vergi formu (W-8BEN veya W-8BEN-E) tamamlanmalıdır. Ödemeler Wise ile gönderilir; transfer ücreti çekilen tutardan düşer.
+9.3. Çekilebilir bakiye en az 20 USD olduğunda para çekme talebi oluşturulabilir. İlk talepten önce fatura bilgileri, ödeme bilgileri ve vergi mukimliği beyanı tamamlanmalıdır. Ödemeler Wise ile gönderilir; transfer ücreti çekilen tutardan düşer. Birleşik Krallık mevzuatı gereği gerekli olduğu hâllerde ödemeden gelir vergisi kesintisi (stopaj) yapılır ve Hova Network Ltd tarafından HMRC'ye ödenir; kesinti oranı Kullanıcının vergi mukimliği beyanına ve varsa çifte vergilendirmeyi önleme anlaşmasına göre belirlenir.
 
 9.4. Mağazaların sonradan yaptığı düzeltmeler, iadeler veya sahte dinlenme gerekçesiyle geri aldığı tutarlar Kullanıcının bakiyesine ters kayıt olarak yansıtılır.
 

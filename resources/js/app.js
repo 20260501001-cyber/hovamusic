@@ -80,19 +80,31 @@ document.addEventListener('input', (event) => {
     const amount = toCents(input.value);
     const fixed = toCents(form.dataset.feeFixed) ?? 0;
     const pct = Number(form.dataset.feePct || 0);
+    const withholdingPct = Number(form.dataset.withholdingPct || 0);
     const feeOutput = form.querySelector('[data-fee-output]');
+    const withholdingOutput = form.querySelector('[data-withholding-output]');
     const netOutput = form.querySelector('[data-net-output]');
 
     if (amount === null || amount === 0) {
         feeOutput.textContent = '—';
         netOutput.textContent = '—';
 
+        if (withholdingOutput) {
+            withholdingOutput.textContent = '—';
+        }
+
         return;
     }
 
     const fee = fixed + Math.round((amount * pct) / 100);
+    const withheld = Math.round((amount * withholdingPct) / 100);
     feeOutput.textContent = formatUsd(fee);
-    netOutput.textContent = formatUsd(Math.max(amount - fee, 0));
+
+    if (withholdingOutput) {
+        withholdingOutput.textContent = formatUsd(withheld);
+    }
+
+    netOutput.textContent = formatUsd(Math.max(amount - fee - withheld, 0));
 });
 
 const revealTargets = document.querySelectorAll('[data-reveal]');

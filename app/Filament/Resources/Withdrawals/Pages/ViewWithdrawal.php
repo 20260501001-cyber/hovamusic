@@ -60,7 +60,8 @@ class ViewWithdrawal extends ViewRecord
                 ->color('success')
                 ->visible(fn (): bool => $this->record->status === WithdrawalStatus::Approved)
                 ->authorize('update')
-                ->modalDescription(fn (): string => sprintf('Talep: %s. Defterde net ödeme ve ücret ayrı kayıt olarak düşer.', Format::money((string) $this->record->amount_usd)))
+                ->modalDescription(fn (): string => sprintf('Talep: %s · stopaj: %s (%%%s). Gönderilecek tutar = talep − Wise ücreti − stopaj. Defterde net ödeme, ücret ve stopaj ayrı kayıt olarak düşer.',
+                    Format::money((string) $this->record->amount_usd), Format::money((string) $this->record->estimated_withholding_usd), str_replace('.', ',', (string) $this->record->withholding_rate)))
                 ->schema([
                     TextInput::make('fee_usd')->label('Gerçek Wise ücreti (USD)')->default(fn (): string => (string) $this->record->estimated_fee_usd)
                         ->regex('/^\d{1,9}(\.\d{1,2})?$/')->required(),

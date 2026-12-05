@@ -170,7 +170,7 @@ return [
                     'Mağazalar satış raporlarını genellikle ilgili ayın bitiminden iki-üç ay sonra gönderir; rapor bize ulaştığında işlenir ve kazancın panelde görünür.',
                     'Payın, satış ayının son günü geçerli olan planının gelir payına göre hesaplanır.',
                     'Rapor işlendiğinde aktif planın yoksa kazancın bloke olarak yazılır; bir plan aldığında tamamı çekilebilir bakiyene geçer.',
-                    'Para çekmek için en az 20 USD gerekir. İlk talepten önce fatura bilgilerini, ödeme bilgilerini ve vergi formunu (W-8BEN ya da W-8BEN-E) tamamlarsın.',
+                    'Para çekmek için en az 20 USD gerekir. İlk talepten önce fatura bilgilerini, ödeme bilgilerini ve vergi mukimliği beyanını tamamlarsın.',
                     'Ödemeler Wise ile banka hesabına gönderilir; talep ekranında tahmini transfer ücretini görürsün.',
                 ],
             ],

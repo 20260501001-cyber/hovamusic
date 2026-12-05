@@ -65,8 +65,10 @@ class WithdrawalResource extends Resource
                         ->color(fn (WithdrawalStatus $state): string => self::statusColor($state)),
                     TextEntry::make('amount_usd')->label('Tutar')->formatStateUsing(fn (Withdrawal $record): string => Format::money((string) $record->amount_usd)),
                     TextEntry::make('estimated_fee_usd')->label('Tahmini Wise ücreti')->formatStateUsing(fn (Withdrawal $record): string => Format::money((string) $record->estimated_fee_usd)),
+                    TextEntry::make('estimated_withholding_usd')->label('Stopaj (talep anındaki oran)')
+                        ->formatStateUsing(fn (Withdrawal $record): string => Format::money((string) $record->estimated_withholding_usd).' · %'.str_replace('.', ',', (string) $record->withholding_rate)),
                     TextEntry::make('created_at')->label('Talep tarihi')->dateTime('d.m.Y H:i')->timezone($tz),
-                    TextEntry::make('tax_form')->label('Vergi formu')
+                    TextEntry::make('tax_form')->label('Vergi beyanı')
                         ->state(fn (Withdrawal $record): ?string => $record->taxForm ? $record->taxForm->form_type->label().' · '.Format::shortDate($record->taxForm->signed_at) : null)
                         ->url(fn (Withdrawal $record): ?string => $record->taxForm?->pdf_path ? AdminUrls::taxForm($record->taxForm) : null, shouldOpenInNewTab: true)
                         ->placeholder('—'),
@@ -100,6 +102,7 @@ class WithdrawalResource extends Resource
                         ->helperText(fn (Withdrawal $record): ?string => $record->reject_reason),
                     TextEntry::make('paid_at')->label('Ödeme')->dateTime('d.m.Y H:i')->timezone($tz)->placeholder('—'),
                     TextEntry::make('fee_usd')->label('Gerçek Wise ücreti')->formatStateUsing(fn (Withdrawal $record): string => Format::money((string) $record->fee_usd))->placeholder('—'),
+                    TextEntry::make('withholding_usd')->label('Stopaj (HMRC\'ye ödenecek)')->formatStateUsing(fn (Withdrawal $record): string => Format::money((string) $record->withholding_usd))->placeholder('—'),
                     TextEntry::make('net_usd')->label('Net (USD)')->formatStateUsing(fn (Withdrawal $record): string => Format::money((string) $record->net_usd))->placeholder('—'),
                     TextEntry::make('paid_amount')->label('Gönderilen')->formatStateUsing(fn (Withdrawal $record): string => Format::money((string) $record->paid_amount, $record->payout_currency))->placeholder('—'),
                     TextEntry::make('wise_reference')->label('Wise referansı')->copyable()->placeholder('—'),

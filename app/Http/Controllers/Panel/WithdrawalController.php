@@ -7,6 +7,7 @@ use App\Domain\Finance\Ledger;
 use App\Domain\Finance\TaxForms;
 use App\Domain\Finance\WithdrawalNotAllowed;
 use App\Domain\Finance\Withdrawals;
+use App\Domain\Finance\Withholding;
 use App\Enums\WithdrawalStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Panel\StoreWithdrawalRequest;
@@ -17,7 +18,7 @@ use Illuminate\Http\Request;
 
 class WithdrawalController extends Controller
 {
-    public function index(Request $request, Withdrawals $withdrawals, Ledger $ledger, TaxForms $taxForms, Settings $settings): View
+    public function index(Request $request, Withdrawals $withdrawals, Ledger $ledger, TaxForms $taxForms, Settings $settings, Withholding $withholding): View
     {
         $user = $request->user();
 
@@ -32,6 +33,7 @@ class WithdrawalController extends Controller
             'minimum' => Withdrawals::MINIMUM_USD,
             'feeFixed' => (string) $settings->get('wise_fee_fixed_usd'),
             'feePct' => (string) $settings->get('wise_fee_pct'),
+            'withholdingPct' => (string) $withholding->rateFor($withdrawals->validTaxForm($user))->stripTrailingZeros(),
         ]);
     }
 
