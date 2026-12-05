@@ -20,6 +20,7 @@ use App\Http\Controllers\Panel\PreferencesController;
 use App\Http\Controllers\Panel\PrivacyController;
 use App\Http\Controllers\Panel\ReleaseController;
 use App\Http\Controllers\Panel\ReleaseRequestController;
+use App\Http\Controllers\Panel\SplitController;
 use App\Http\Controllers\Panel\StudioController;
 use App\Http\Controllers\Panel\TaxFormController;
 use App\Http\Controllers\Panel\UploadController;
@@ -105,6 +106,12 @@ Route::middleware(['auth', 'verified', 'account.active'])
         Route::post('bildirimler/okundu', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
         Route::get('bildirimler/{notification}', [NotificationController::class, 'open'])->whereUuid('notification')->name('notifications.open');
         Route::post('bildirimler/{notification}/okundu', [NotificationController::class, 'markRead'])->whereUuid('notification')->name('notifications.read');
+
+        Route::get('paylasimlar', [SplitController::class, 'index'])->name('splits.index');
+        Route::post('paylasimlar', [SplitController::class, 'store'])->middleware('throttle:10,1')->name('splits.store');
+        Route::post('paylasimlar/{split}/kabul', [SplitController::class, 'accept'])->middleware('throttle:10,1')->name('splits.accept');
+        Route::post('paylasimlar/{split}/ret', [SplitController::class, 'decline'])->middleware('throttle:10,1')->name('splits.decline');
+        Route::post('paylasimlar/{split}/bitir', [SplitController::class, 'end'])->middleware('throttle:10,1')->name('splits.end');
 
         Route::get('studyo', [StudioController::class, 'index'])->name('studio.index');
         Route::post('studyo/master', [StudioController::class, 'master'])->middleware('throttle:10,1')->name('studio.master');

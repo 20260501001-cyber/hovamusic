@@ -51,6 +51,13 @@ return [
             ],
         ],
         [
+            'slug' => 'gizlilik-politikasi',
+            'note' => 'Gelir paylaşımı davetleri',
+            'replace' => [
+                'şifreli saklanır ve bildirim gönderildiğinde silinir.' => 'şifreli saklanır ve bildirim gönderildiğinde silinir. Gelir paylaşımı için davet ettiğiniz kişinin e-posta adresi, daveti iletmek ve onun hesabıyla eşleştirmek için şifreli saklanır.',
+            ],
+        ],
+        [
             'slug' => 'kvkk-aydinlatma-metni',
             'note' => 'Stüdyo hizmetleri',
             'replace' => [

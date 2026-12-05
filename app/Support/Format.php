@@ -79,6 +79,14 @@ class Format
         return ($negative ? '−' : '').($symbol !== null ? $symbol.$number : $number.' '.$currency);
     }
 
+    /**
+     * Yüzde, Türkçe yazımla ve gereksiz sıfırsız: "%12,5".
+     */
+    public static function percent(BigNumber|string|int $value): string
+    {
+        return '%'.str_replace('.', ',', BigDecimal::of($value)->strippedOfTrailingZeros()->toString());
+    }
+
     public static function position(int $position): string
     {
         return str_pad((string) $position, 2, '0', STR_PAD_LEFT);
