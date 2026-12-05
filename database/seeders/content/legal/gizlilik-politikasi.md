@@ -9,7 +9,7 @@ Bu politika, Hova Network Ltd ("Hova Music", "biz") olarak {{site}} adresindeki 
 
 ## Hangi verileri topluyoruz?
 
-**Bize verdikleriniz:** Ad, e-posta, sanatçı bilgileri, fatura bilgileri, banka bilgileri, vergi mukimliği beyanı bilgileri, yüklediğiniz ses kayıtları ve kapak görselleri, destek yazışmaları.
+**Bize verdikleriniz:** Ad, e-posta, sanatçı bilgileri, fatura bilgileri, banka bilgileri, vergi mukimliği beyanı bilgileri, yüklediğiniz ses kayıtları ve kapak görselleri, destek yazışmaları. Yayın sayfalarında "yayınlanınca haber ver" diyen dinleyicilerin e-posta adresi yalnızca o tek bildirim için kullanılır, şifreli saklanır ve bildirim gönderildiğinde silinir.
 
 **Otomatik olarak toplananlar:** IP adresi, tarayıcı ve cihaz bilgileri, giriş kayıtları, çerezler.
 

@@ -15,7 +15,8 @@ use Illuminate\Support\Facades\Storage;
 
 #[Fillable([
     'kind', 'disk', 'path', 'original_name', 'mime', 'size', 'sha256', 'format', 'width', 'height', 'color_space',
-    'codec', 'sample_rate', 'bit_depth', 'channels', 'duration_ms', 'validation_status', 'validation_errors', 'analyzed_at',
+    'codec', 'sample_rate', 'bit_depth', 'channels', 'duration_ms', 'loudness_lufs', 'loudness_range_lu', 'true_peak_dbtp',
+    'validation_status', 'validation_errors', 'analyzed_at',
 ])]
 class MediaFile extends Model
 {
@@ -39,6 +40,9 @@ class MediaFile extends Model
             'bit_depth' => 'integer',
             'channels' => 'integer',
             'duration_ms' => 'integer',
+            'loudness_lufs' => 'decimal:1',
+            'loudness_range_lu' => 'decimal:1',
+            'true_peak_dbtp' => 'decimal:1',
             'analyzed_at' => 'datetime',
         ];
     }
@@ -73,6 +77,59 @@ class MediaFile extends Model
             $this->channels ? trans_choice('media.audio.channels', $this->channels) : null,
             $this->duration_ms ? Format::duration($this->duration_ms) : null,
         ])->filter()->implode(' · ');
+    }
+
+    /**
+     * Ses yüksekliği özeti: "-9,8 LUFS · gerçek tepe -0,4 dBTP · aralık 5,2 LU".
+     */
+    public function loudnessSummary(): ?string
+    {
+        if ($this->loudness_lufs === null) {
+            return null;
+        }
+
+        return collect([
+            __('media.loudness.integrated', ['value' => self::decimal($this->loudness_lufs)]),
+            $this->true_peak_dbtp !== null ? __('media.loudness.true_peak', ['value' => self::decimal($this->true_peak_dbtp)]) : null,
+            $this->loudness_range_lu !== null ? __('media.loudness.range', ['value' => self::decimal($this->loudness_range_lu)]) : null,
+        ])->filter()->implode(' · ');
+    }
+
+    /**
+     * Ses kalitesi uyarıları. Yayını engellemez; mağazaların ses yüksekliği
+     * dengelemesi (Spotify için yaklaşık -14 LUFS) ve kodlama sonrası bozulma
+     * riskine göre öneri verir.
+     *
+     * @return list<string>
+     */
+    public function loudnessNotes(): array
+    {
+        if ($this->loudness_lufs === null) {
+            return [];
+        }
+
+        $notes = [];
+        $lufs = (float) $this->loudness_lufs;
+        $peak = $this->true_peak_dbtp !== null ? (float) $this->true_peak_dbtp : null;
+
+        if ($peak !== null && $peak >= 0.0) {
+            $notes[] = __('media.loudness.clipping', ['value' => self::decimal($this->true_peak_dbtp)]);
+        } elseif ($peak !== null && $peak > -1.0) {
+            $notes[] = __('media.loudness.peak_high', ['value' => self::decimal($this->true_peak_dbtp)]);
+        }
+
+        if ($lufs > -8.0) {
+            $notes[] = __('media.loudness.too_loud', ['value' => self::decimal($this->loudness_lufs)]);
+        } elseif ($lufs < -20.0) {
+            $notes[] = __('media.loudness.too_quiet', ['value' => self::decimal($this->loudness_lufs)]);
+        }
+
+        return $notes;
+    }
+
+    private static function decimal(string|int|float $value): string
+    {
+        return str_replace('.', ',', (string) $value);
     }
 
     public function absolutePath(): string

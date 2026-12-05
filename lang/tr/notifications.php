@@ -5,6 +5,23 @@ return [
     'greeting_plain' => 'Merhaba,',
     'salutation' => 'Hova Music',
 
+    'release_page' => [
+        'live' => [
+            'subject' => ':title yayında',
+            'line' => ':artist imzalı ":title" artık dijital platformlarda. Yayın sayfasından dilediğin platformda dinleyebilirsin.',
+            'action' => 'Şimdi dinle',
+            'footer' => 'Bu e-postayı yayın sayfasında "yayınlanınca haber ver" dediğin için aldın. Tek seferlik gönderildi; e-posta adresin sistemimizden silindi.',
+        ],
+    ],
+
+    'pitch' => [
+        'subject' => ':title için Spotify\'a öneri yapma zamanı',
+        'line' => '":title" :date tarihinde yayınlanacak. :deadline tarihine kadar Spotify for Artists\'ten öneri (pitch) yaparsan şarkın takipçilerinin Release Radar listesine eklenir ve editörlerin önüne düşer.',
+        'steps' => 'Nasıl yapılır: artists.spotify.com adresine gir, Müzik > Yakında bölümünde şarkını seç ve formu doldur. Tür, ruh hâli ve şarkının hikâyesini ne kadar ayrıntılı yazarsan o kadar iyi.',
+        'tip' => 'Yayın henüz Yakında bölümünde görünmüyorsa birkaç gün içinde görünür; tarihi kaçırmamak için bu e-postayı sakla.',
+        'action' => 'Spotify for Artists\'i aç',
+    ],
+
     'release' => [
         'in_review' => [
             'subject' => ':title incelemeye alındı',

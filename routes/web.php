@@ -29,6 +29,7 @@ use App\Http\Controllers\Site\FaqController;
 use App\Http\Controllers\Site\PageController;
 use App\Http\Controllers\Site\PlatformsController;
 use App\Http\Controllers\Site\PricingController;
+use App\Http\Controllers\Site\ReleasePageController;
 use App\Http\Controllers\Site\RobotsController;
 use App\Http\Controllers\Site\SitemapController;
 use App\Http\Controllers\Webhooks\PolarWebhookController;
@@ -47,6 +48,8 @@ Route::get('blog/{slug}', [BlogController::class, 'show'])->where('slug', '[a-z0
 Route::get('hakkimizda', [PageController::class, 'about'])->name('about');
 Route::get('iletisim', [ContactController::class, 'show'])->name('contact');
 Route::post('iletisim', [ContactController::class, 'store'])->middleware('throttle:5,10')->name('contact.store');
+Route::get('dinle/{release}', [ReleasePageController::class, 'show'])->name('release-page.show');
+Route::post('dinle/{release}/haber-ver', [ReleasePageController::class, 'subscribe'])->middleware('throttle:10,10')->name('release-page.subscribe');
 Route::get('sitemap.xml', SitemapController::class)->name('sitemap');
 Route::get('robots.txt', RobotsController::class)->name('robots');
 

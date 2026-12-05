@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Panel;
 
+use App\Console\Commands\SendPitchReminders;
 use App\Domain\Media\MediaUrl;
 use App\Domain\Releases\ReleaseRequests;
 use App\Domain\Users\Impersonation;
@@ -68,6 +69,13 @@ class ReleaseController extends Controller
             'requestsVisible' => $release->requests->isNotEmpty() || in_array($release->status, ReleaseRequests::OPEN_STATUSES, true),
             'canCorrection' => $requests->canOpen($release, RequestType::Correction),
             'canTakedown' => $requests->canOpen($release, RequestType::Takedown),
+            'pageUrl' => $release->hasPublicPage() ? route('release-page.show', $release) : null,
+            'subscriberCount' => $release->hasPublicPage() ? $release->subscribers()->count() : 0,
+            'pitchDeadline' => in_array($release->status, [ReleaseStatus::Approved, ReleaseStatus::Delivered], true)
+                && $release->release_date !== null
+                && $release->release_date->copy()->subDays(SendPitchReminders::MIN_DAYS)->isAfter(now(config('hova.display_timezone'))->startOfDay()->subDay())
+                    ? $release->release_date->copy()->subDays(SendPitchReminders::MIN_DAYS)
+                    : null,
         ]);
     }
 

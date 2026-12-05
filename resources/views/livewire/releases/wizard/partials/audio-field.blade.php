@@ -56,8 +56,23 @@
                 <div class="hm-file__body">
                     <span class="hm-file__name">{{ $audio->original_name }}</span>
                     <p class="hm-file__meta">{{ $audio->audioSummary() }}</p>
+                    @if ($loudness = $audio->loudnessSummary())
+                        <p class="hm-file__meta">{{ __('media.loudness.title') }}: {{ $loudness }}</p>
+                    @endif
                 </div>
             </div>
+            @if ($audio->loudnessSummary() !== null)
+                @php($notes = $audio->loudnessNotes())
+                @if ($notes === [])
+                    <p class="hm-field__help m-0">{{ __('media.loudness.ok') }}</p>
+                @else
+                    <x-ui.alert tone="warning" :title="__('media.loudness.title')">
+                        @foreach ($notes as $note)
+                            <p class="m-0">{{ $note }}</p>
+                        @endforeach
+                    </x-ui.alert>
+                @endif
+            @endif
         @elseif ($audio && $status === \App\Enums\MediaStatus::Pending)
             <div class="hm-file hm-file--processing" role="status">
                 <x-lucide-loader-circle class="hm-file__icon hm-icon hm-spin" width="20" height="20" aria-hidden="true" />

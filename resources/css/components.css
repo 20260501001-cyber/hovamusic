@@ -735,3 +735,35 @@
 /* Blog kategorileri */
 .hm-public .hm-chip { height: 36px; padding-inline: var(--space-4); }
 .hm-public .hm-chip[aria-current="page"] { background: var(--ink); color: var(--ground); }
+
+/* ---------- Yayın sayfası (dinle/...) ---------- */
+.hm-rp { position: relative; isolation: isolate; display: grid; gap: var(--space-7); padding-block: var(--space-8) var(--space-7); align-items: center; }
+@media (min-width: 900px) { .hm-rp { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--space-8); padding-block: var(--space-9) var(--space-8); } }
+.hm-rp::before { content: ""; position: absolute; inset: -80px -30vw 0 -30vw; z-index: -1; pointer-events: none; background: radial-gradient(35% 50% at 30% 45%, color-mix(in srgb, var(--accent) 28%, transparent), transparent 72%); }
+.hm-rp__cover { aspect-ratio: 1; border-radius: var(--radius-l); overflow: hidden; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-overlay); }
+.hm-rp__cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.hm-rp__cover-empty { display: grid; place-items: center; width: 100%; height: 100%; color: var(--ink-subtle); }
+.hm-rp__info { display: grid; gap: var(--space-4); align-content: start; }
+.hm-rp__title { margin: 0; font-size: clamp(36px, 5vw, 64px); line-height: 1.02; font-weight: 800; font-stretch: 112%; letter-spacing: -0.035em; text-wrap: balance; }
+.hm-rp__artist { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; color: var(--ink-muted); }
+.hm-rp__meta { margin: 0; font: 400 13px/20px var(--font-mono); color: var(--ink-subtle); }
+.hm-rp__stores { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: grid; gap: var(--space-2); }
+.hm-rp__store { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 56px; padding: var(--space-2) var(--space-2) var(--space-2) var(--space-5); color: var(--ink); text-decoration: none; font-weight: 700; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-pill); transition: border-color 160ms ease, background-color 160ms ease; }
+.hm-rp__store:hover { border-color: var(--line-strong); background: var(--surface-hover); }
+.hm-rp__store:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.hm-rp__store-go { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-pill); background: var(--ink); color: var(--ground); }
+.hm-rp__notify { display: grid; gap: var(--space-3); padding: var(--space-5); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); }
+.hm-rp__notify-title { margin: 0; font-size: 22px; line-height: 28px; font-weight: 800; font-stretch: 108%; }
+.hm-rp__notify .hm-btn { border-radius: var(--radius-pill); }
+.hm-rp__share { justify-self: start; display: inline-flex; align-items: center; gap: var(--space-2); padding: 0; border: 0; background: none; color: var(--ink-muted); font: 500 14px/20px var(--font-sans); cursor: pointer; }
+.hm-rp__share:hover { color: var(--ink); }
+.hm-rp__share:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.hm-rp__player { padding-bottom: var(--space-7); }
+.hm-rp__player iframe { display: block; border: 0; border-radius: var(--radius-l); }
+.hm-rp__tracks { display: grid; gap: var(--space-4); padding-bottom: var(--space-8); }
+.hm-rp__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.hm-rp__list li { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-m); }
+.hm-rp__num { font: 500 12px/18px var(--font-mono); color: var(--accent-ink); }
+.hm-rp__track { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hm-rp__dur { font: 400 13px/18px var(--font-mono); color: var(--ink-subtle); }
+.hm-rp__credit { margin: 0 auto; padding-bottom: var(--space-8); text-align: center; font: 400 12px/18px var(--font-mono); color: var(--ink-subtle); }

@@ -9,14 +9,17 @@
 $withholding = ' Birleşik Krallık mevzuatı gereği gerekli olduğu hâllerde ödemeden gelir vergisi kesintisi (stopaj) yapılır ve Hova Network Ltd tarafından HMRC\'ye ödenir; kesinti oranı Kullanıcının vergi mukimliği beyanına ve varsa çifte vergilendirmeyi önleme anlaşmasına göre belirlenir.';
 
 return [
+    // Her yasal metin düzeltmesi ayrı bir sürüm olarak, sırayla uygulanır.
     'legal' => [
-        'uyelik-sozlesmesi' => [
+        [
+            'slug' => 'uyelik-sozlesmesi',
             'note' => 'Vergi formu yerine vergi mukimliği beyanı; stopaj hükmü',
             'replace' => [
                 'İlk talepten önce fatura bilgileri, ödeme bilgileri ve vergi formu (W-8BEN veya W-8BEN-E) tamamlanmalıdır. Ödemeler Wise ile gönderilir; transfer ücreti çekilen tutardan düşer.' => 'İlk talepten önce fatura bilgileri, ödeme bilgileri ve vergi mukimliği beyanı tamamlanmalıdır. Ödemeler Wise ile gönderilir; transfer ücreti çekilen tutardan düşer.'.$withholding,
             ],
         ],
-        'kvkk-aydinlatma-metni' => [
+        [
+            'slug' => 'kvkk-aydinlatma-metni',
             'note' => 'Vergi formu yerine vergi mukimliği beyanı',
             'replace' => [
                 '- **Kimlik:** Ad, soyad, sanatçı adı, doğum tarihi (vergi formu için).' => '- **Kimlik:** Ad, soyad, sanatçı adı, doğum tarihi (vergi mukimliği beyanı için).',
@@ -24,11 +27,19 @@ return [
                 '| Vergi mevzuatına uyum (ABD vergi formları dahil) |' => '| Vergi mevzuatına uyum (Birleşik Krallık gelir vergisi kesintisi ve HMRC bildirimleri dahil) |',
             ],
         ],
-        'gizlilik-politikasi' => [
+        [
+            'slug' => 'gizlilik-politikasi',
             'note' => 'Vergi formu yerine vergi mukimliği beyanı',
             'replace' => [
                 'banka bilgileri, vergi formu bilgileri,' => 'banka bilgileri, vergi mukimliği beyanı bilgileri,',
                 '| Yetkili makamlar | Yasal zorunluluk olduğunda |' => '| Yetkili makamlar (ör. HMRC) | Yasal zorunluluk olduğunda; vergi kesintisi bildirimleri |',
+            ],
+        ],
+        [
+            'slug' => 'gizlilik-politikasi',
+            'note' => 'Yayın sayfası bildirimleri',
+            'replace' => [
+                'yüklediğiniz ses kayıtları ve kapak görselleri, destek yazışmaları.' => 'yüklediğiniz ses kayıtları ve kapak görselleri, destek yazışmaları. Yayın sayfalarında "yayınlanınca haber ver" diyen dinleyicilerin e-posta adresi yalnızca o tek bildirim için kullanılır, şifreli saklanır ve bildirim gönderildiğinde silinir.',
             ],
         ],
     ],

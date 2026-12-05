@@ -83,7 +83,8 @@ class SecurityHeaders
             'font-src' => ["'self'", 'data:'],
             'connect-src' => $connect,
             'media-src' => ["'self'", 'blob:'],
-            'frame-src' => ['https://challenges.cloudflare.com'],
+            // Yayın sayfasındaki Spotify oynatıcısı.
+            'frame-src' => ['https://challenges.cloudflare.com', 'https://open.spotify.com'],
             'object-src' => ["'none'"],
             'base-uri' => ["'self'"],
             'form-action' => $form,

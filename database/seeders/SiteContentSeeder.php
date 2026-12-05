@@ -122,18 +122,18 @@ class SiteContentSeeder extends Seeder
 
     private function applyRevisions(): void
     {
-        /** @var array{legal: array<string, array{note: string, replace: array<string, string>}>, posts: array<string, array<string, string>>, faqs: array<string, array<string, string>>} $revisions */
+        /** @var array{legal: list<array{slug: string, note: string, replace: array<string, string>}>, posts: array<string, array<string, string>>, faqs: array<string, array<string, string>>} $revisions */
         $revisions = require self::CONTENT.'/revisions.php';
 
-        foreach ($revisions['legal'] as $slug => $revision) {
-            $document = LegalDocument::query()->where('slug', $slug)->with('currentVersion')->first();
+        foreach ($revisions['legal'] as $revision) {
+            $document = LegalDocument::query()->where('slug', $revision['slug'])->with('currentVersion')->first();
             $current = $document?->currentVersion;
 
             if ($current === null) {
                 continue;
             }
 
-            $body = strtr($current->body, $revision['replace']);
+            $body = self::revise($current->body, $revision['replace']);
 
             if ($body === $current->body) {
                 continue;
@@ -151,7 +151,7 @@ class SiteContentSeeder extends Seeder
         foreach ($revisions['posts'] as $slug => $replace) {
             $post = Post::query()->where('slug', $slug)->first();
 
-            if ($post !== null && ($body = strtr($post->body, $replace)) !== $post->body) {
+            if ($post !== null && ($body = self::revise($post->body, $replace)) !== $post->body) {
                 $post->update(['body' => $body]);
             }
         }
@@ -165,7 +165,7 @@ class SiteContentSeeder extends Seeder
 
             $newQuestion = $replace['__question'] ?? null;
             unset($replace['__question']);
-            $answer = strtr($faq->answer, $replace);
+            $answer = self::revise($faq->answer, $replace);
 
             if ($answer === $faq->answer) {
                 continue;
@@ -179,6 +179,23 @@ class SiteContentSeeder extends Seeder
 
             $faq->save();
         }
+    }
+
+    /**
+     * Eski cümleyi yenisiyle değiştirir; yeni metin zaten varsa (yeni metin eskisini
+     * içerse bile) bir daha uygulamaz.
+     *
+     * @param  array<string, string>  $replace
+     */
+    private static function revise(string $text, array $replace): string
+    {
+        foreach ($replace as $old => $new) {
+            if (! str_contains($text, $new) && str_contains($text, $old)) {
+                $text = str_replace($old, $new, $text);
+            }
+        }
+
+        return $text;
     }
 
     /**
