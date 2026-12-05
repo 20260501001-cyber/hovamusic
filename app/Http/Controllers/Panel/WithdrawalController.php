@@ -33,7 +33,7 @@ class WithdrawalController extends Controller
             'minimum' => Withdrawals::MINIMUM_USD,
             'feeFixed' => (string) $settings->get('wise_fee_fixed_usd'),
             'feePct' => (string) $settings->get('wise_fee_pct'),
-            'withholdingPct' => (string) $withholding->rateFor($withdrawals->validTaxForm($user))->stripTrailingZeros(),
+            'withholdingPct' => (string) $withholding->rateFor($withdrawals->validTaxForm($user))->strippedOfTrailingZeros(),
         ]);
     }
 

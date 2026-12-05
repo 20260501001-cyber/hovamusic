@@ -205,7 +205,7 @@ class Withdrawals
 
             if ($withheld->isPositive()) {
                 $this->ledger->post($user, LedgerBucket::Reserved, LedgerEntryType::WithholdingTax, $withheld->negated(), $locked,
-                    __('finance.ledger.withholding_tax', ['rate' => str_replace('.', ',', (string) $rate->stripTrailingZeros())]), actor: $admin);
+                    __('finance.ledger.withholding_tax', ['rate' => str_replace('.', ',', (string) $rate->strippedOfTrailingZeros())]), actor: $admin);
             }
 
             $locked->forceFill([
