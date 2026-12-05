@@ -19,6 +19,12 @@ use App\Domain\Spotify\FakeSpotifyCatalog;
 use App\Domain\Spotify\SpotifyCatalog;
 use App\Domain\Spotify\SpotifyWebApiCatalog;
 use App\Domain\Spotify\UnavailableSpotifyCatalog;
+use App\Domain\Studio\AiAudioService;
+use App\Domain\Studio\BasicMasterer;
+use App\Domain\Studio\CopyBasicMasterer;
+use App\Domain\Studio\FakeAiAudioService;
+use App\Domain\Studio\FfmpegBasicMasterer;
+use App\Domain\Studio\RoexAiAudioService;
 use App\Domain\Users\Impersonation;
 use App\Models\Admin;
 use App\Support\Audit\AuditLogger;
@@ -69,6 +75,14 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(InstagramFeed::class, fn (): InstagramFeed => $this->app->runningUnitTests()
             ? new FakeInstagramFeed
             : new InstagramGraphFeed($this->app->make(InstagramTokenStore::class)));
+
+        $this->app->singleton(AiAudioService::class, fn (): AiAudioService => $this->app->runningUnitTests()
+            ? new FakeAiAudioService
+            : new RoexAiAudioService((string) config('services.roex.api_key')));
+
+        $this->app->bind(BasicMasterer::class, fn (): BasicMasterer => $this->app->runningUnitTests()
+            ? new CopyBasicMasterer
+            : new FfmpegBasicMasterer((string) config('hova.media.ffmpeg')));
 
         $this->app->singleton(PolarClient::class, fn (): PolarClient => PolarClient::fromConfig());
 

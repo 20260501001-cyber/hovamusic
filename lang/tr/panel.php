@@ -5,6 +5,7 @@ return [
         'label' => 'Panel menüsü',
         'dashboard' => 'Genel bakış',
         'releases' => 'Yayınlarım',
+        'studio' => 'Stüdyo',
         'artists' => 'Sanatçılar',
         'account' => 'Hesap ayarları',
         'notifications' => 'Bildirimler',

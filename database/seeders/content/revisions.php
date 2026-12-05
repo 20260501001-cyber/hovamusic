@@ -42,6 +42,21 @@ return [
                 'yüklediğiniz ses kayıtları ve kapak görselleri, destek yazışmaları.' => 'yüklediğiniz ses kayıtları ve kapak görselleri, destek yazışmaları. Yayın sayfalarında "yayınlanınca haber ver" diyen dinleyicilerin e-posta adresi yalnızca o tek bildirim için kullanılır, şifreli saklanır ve bildirim gönderildiğinde silinir.',
             ],
         ],
+        [
+            'slug' => 'gizlilik-politikasi',
+            'note' => 'Stüdyo hizmetleri',
+            'replace' => [
+                '| Polar | Abonelik ödemelerini almak |' => '| Polar | Abonelik ve stüdyo hizmeti ödemelerini almak |',
+                '| Cloudflare | Formları botlardan korumak |' => '| Cloudflare | Formları botlardan korumak |'."\n".'| RoEx Audio | Yalnızca yapay zekâ mastering ya da mix istediğinizde, seçtiğiniz ses dosyalarını işlemek |',
+            ],
+        ],
+        [
+            'slug' => 'kvkk-aydinlatma-metni',
+            'note' => 'Stüdyo hizmetleri',
+            'replace' => [
+                '- **Altyapı hizmet sağlayıcıları:** Sunucu, e-posta gönderimi (Resend) ve bot koruması (Cloudflare) hizmetleri.' => '- **Altyapı hizmet sağlayıcıları:** Sunucu, e-posta gönderimi (Resend) ve bot koruması (Cloudflare) hizmetleri.'."\n".'- **Ses işleme hizmet sağlayıcısı:** Yalnızca yapay zekâ mastering ya da mix hizmetini talep ettiğinizde, seçtiğiniz ses dosyaları işlenmek üzere RoEx Audio\'ya (Birleşik Krallık) aktarılır.',
+            ],
+        ],
     ],
 
     'posts' => [

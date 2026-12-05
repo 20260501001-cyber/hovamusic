@@ -2,6 +2,8 @@
 
 namespace App\Domain\Billing;
 
+use App\Domain\Studio\StudioJobs;
+use App\Enums\OrderStatus;
 use App\Models\Checkout;
 use App\Models\WebhookEvent;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +20,7 @@ class PolarWebhookProcessor
     public function __construct(
         private readonly SubscriptionSync $subscriptions,
         private readonly OrderSync $orders,
+        private readonly StudioJobs $studio,
     ) {}
 
     /**
@@ -98,7 +101,13 @@ class PolarWebhookProcessor
      */
     private function order(array $data): string
     {
-        $this->orders->apply($data);
+        $order = $this->orders->apply($data);
+        $jobUlid = $data['metadata']['audio_job'] ?? null;
+
+        // Stüdyo hizmeti ödemesi: sipariş ödendiyse iş son adıma geçer.
+        if (is_string($jobUlid) && $jobUlid !== '' && $order->status === OrderStatus::Paid) {
+            $this->studio->markPaid($jobUlid, $order);
+        }
 
         return 'processed';
     }

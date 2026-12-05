@@ -36,6 +36,11 @@ return [
         'username' => env('INSTAGRAM_USERNAME', 'hova.music'),
     ],
 
+    // RoEx Tonn API: yapay zekâ mastering ve mix (stüdyo). Boşsa yapay zekâ hizmetleri kapalı.
+    'roex' => [
+        'api_key' => env('ROEX_API_KEY'),
+    ],
+
     'polar' => [
         'access_token' => env('POLAR_ACCESS_TOKEN'),
         'webhook_secret' => env('POLAR_WEBHOOK_SECRET'),

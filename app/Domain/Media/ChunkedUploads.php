@@ -6,6 +6,7 @@ use App\Enums\MediaKind;
 use App\Enums\MediaStatus;
 use App\Enums\UploadStatus;
 use App\Jobs\AnalyzeAudioFile;
+use App\Models\AudioJob;
 use App\Models\MediaFile;
 use App\Models\Track;
 use App\Models\UploadSession;
@@ -36,26 +37,13 @@ class ChunkedUploads
 
     private const EXTENSIONS = ['wav', 'flac'];
 
+    public const MAX_STEMS = 32;
+
     public function __construct(private readonly Settings $settings) {}
 
     public function start(User $user, Track $track, string $fileName, int $size, string $fingerprint): UploadSession
     {
-        $extension = Str::lower(pathinfo($fileName, PATHINFO_EXTENSION));
-
-        if (! in_array($extension, self::EXTENSIONS, true)) {
-            throw new UploadRejected(__('media.audio.extension', ['ext' => $extension !== '' ? '.'.$extension : __('media.no_extension')]));
-        }
-
-        if ($size <= 0) {
-            throw new UploadRejected(__('media.audio.empty'));
-        }
-
-        if ($size > $this->settings->audioMaxBytes()) {
-            throw new UploadRejected(__('media.audio.too_large', [
-                'size' => Format::bytes($size),
-                'max' => Format::bytes($this->settings->audioMaxBytes()),
-            ]));
-        }
+        $extension = $this->checkFile($fileName, $size);
 
         $existing = UploadSession::query()
             ->where('user_id', $user->id)
@@ -78,6 +66,41 @@ class ChunkedUploads
         $session = new UploadSession([
             'user_id' => $user->id,
             'track_id' => $track->id,
+            'file_name' => Str::limit(basename($fileName), 250, ''),
+            'extension' => $extension,
+            'total_size' => $size,
+            'received_bytes' => 0,
+            'fingerprint' => $fingerprint,
+            'temp_path' => $tempPath,
+            'status' => UploadStatus::Uploading,
+            'expires_at' => now()->addHours(self::EXPIRES_AFTER_HOURS),
+        ]);
+        $session->ulid = $ulid;
+        $session->save();
+
+        return $session;
+    }
+
+    /**
+     * Stüdyo mix kanalı yüklemesi: dosya tamamlanınca işe kanal olarak eklenir.
+     *
+     * @throws UploadRejected
+     */
+    public function startForJob(User $user, AudioJob $job, string $fileName, int $size, string $fingerprint): UploadSession
+    {
+        $extension = $this->checkFile($fileName, $size);
+
+        if ($job->stems()->count() >= self::MAX_STEMS) {
+            throw new UploadRejected(__('studio.errors.too_many_stems', ['max' => self::MAX_STEMS]));
+        }
+
+        $ulid = Str::lower((string) Str::ulid());
+        $tempPath = "uploads/{$ulid}.part";
+        $this->disk()->put($tempPath, '');
+
+        $session = new UploadSession([
+            'user_id' => $user->id,
+            'audio_job_id' => $job->id,
             'file_name' => Str::limit(basename($fileName), 250, ''),
             'extension' => $extension,
             'total_size' => $size,
@@ -161,9 +184,34 @@ class ChunkedUploads
         return $count;
     }
 
+    /**
+     * @throws UploadRejected
+     */
+    private function checkFile(string $fileName, int $size): string
+    {
+        $extension = Str::lower(pathinfo($fileName, PATHINFO_EXTENSION));
+
+        if (! in_array($extension, self::EXTENSIONS, true)) {
+            throw new UploadRejected(__('media.audio.extension', ['ext' => $extension !== '' ? '.'.$extension : __('media.no_extension')]));
+        }
+
+        if ($size <= 0) {
+            throw new UploadRejected(__('media.audio.empty'));
+        }
+
+        if ($size > $this->settings->audioMaxBytes()) {
+            throw new UploadRejected(__('media.audio.too_large', [
+                'size' => Format::bytes($size),
+                'max' => Format::bytes($this->settings->audioMaxBytes()),
+            ]));
+        }
+
+        return $extension;
+    }
+
     private function finish(UploadSession $session): UploadSession
     {
-        $session->loadMissing(['user', 'track.audio']);
+        $session->loadMissing(['user', 'track.audio', 'audioJob']);
         $format = $this->detectFormat($this->disk()->path($session->temp_path));
 
         if ($format === null) {
@@ -192,12 +240,28 @@ class ChunkedUploads
             $media->user()->associate($session->user);
             $media->save();
 
+            if ($session->audioJob !== null) {
+                $session->audioJob->stems()->create([
+                    'media_file_id' => $media->id,
+                    'position' => (int) $session->audioJob->stems()->max('position') + 1,
+                ]);
+                $session->forceFill(['status' => UploadStatus::Completed, 'media_file_id' => $media->id])->save();
+                AnalyzeAudioFile::dispatch($media)->afterCommit();
+
+                return $session->setRelation('mediaFile', $media);
+            }
+
             $track = $session->track;
             $previous = $track->audio;
 
             $track->forceFill(['audio_file_id' => $media->id, 'duration_ms' => null])->save();
 
-            if ($previous && ! Track::query()->where('audio_file_id', $previous->id)->exists()) {
+            // Stüdyo işinin girdisi ya da sonucu olan dosya iş sayfasında dinlenmeye devam eder.
+            $usedByStudio = $previous !== null && AudioJob::query()
+                ->where(fn ($query) => $query->where('input_media_id', $previous->id)->orWhere('result_media_id', $previous->id))
+                ->exists();
+
+            if ($previous && ! $usedByStudio && ! Track::query()->where('audio_file_id', $previous->id)->exists()) {
                 $previous->deleteWithFile();
             }
 

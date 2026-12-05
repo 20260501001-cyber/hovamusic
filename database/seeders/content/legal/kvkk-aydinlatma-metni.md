@@ -47,6 +47,7 @@ Kişisel verileriniz yalnızca yukarıdaki amaçlarla sınırlı olarak ve gerek
 - **Dijital müzik mağazaları ve hizmetleri** (ör. Spotify, Apple Music, YouTube Music, Deezer, TIDAL, Amazon Music, TikTok, Meta): Yayının iletilmesi için sanatçı adı, künye bilgileri, ses kayıtları ve kapak görseli.
 - **Ödeme hizmet sağlayıcıları:** Abonelik ödemeleri için Polar; para çekme ödemeleri için Wise.
 - **Altyapı hizmet sağlayıcıları:** Sunucu, e-posta gönderimi (Resend) ve bot koruması (Cloudflare) hizmetleri.
+- **Ses işleme hizmet sağlayıcısı:** Yalnızca yapay zekâ mastering ya da mix hizmetini talep ettiğinizde, seçtiğiniz ses dosyaları işlenmek üzere RoEx Audio'ya (Birleşik Krallık) aktarılır.
 - **Yetkili kamu kurum ve kuruluşları:** Hukuki yükümlülük kapsamında talep edilmesi hâlinde.
 - **Hukuk, mali ve vergi danışmanları.**
 
