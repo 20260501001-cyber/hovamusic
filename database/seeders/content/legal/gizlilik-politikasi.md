@@ -28,10 +28,11 @@ Bu politika, Hova Network Ltd ("Hova Music", "biz") olarak {{site}} adresindeki 
 | Kim | Neden |
 | --- | --- |
 | Dijital mağazalar | Yayınınızı iletmek |
-| Polar | Abonelik ödemelerini almak |
+| Polar | Abonelik ve stüdyo hizmeti ödemelerini almak |
 | Wise | Kazancınızı banka hesabınıza göndermek |
 | Resend | Hesap ve bildirim e-postalarını göndermek |
 | Cloudflare | Formları botlardan korumak |
+| RoEx Audio | Yalnızca yapay zekâ mastering ya da mix istediğinizde, seçtiğiniz ses dosyalarını işlemek |
 | Sunucu sağlayıcımız | Platformu barındırmak |
 | Yetkili makamlar (ör. HMRC) | Yasal zorunluluk olduğunda; vergi kesintisi bildirimleri |
 
