@@ -73,6 +73,9 @@
                     </x-ui.alert>
                 @endif
             @endif
+            <p class="m-0 text-sm">
+                <a class="hm-link" href="{{ route('panel.studio.index', ['parca' => $track->ulid]) }}">{{ __('studio.wizard_link') }}</a>
+            </p>
         @elseif ($audio && $status === \App\Enums\MediaStatus::Pending)
             <div class="hm-file hm-file--processing" role="status">
                 <x-lucide-loader-circle class="hm-file__icon hm-icon hm-spin" width="20" height="20" aria-hidden="true" />

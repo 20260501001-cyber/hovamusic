@@ -45,6 +45,12 @@ return [
         // anlaşmasından yararlandığını beyan edenlere uygulanır (Türkiye için %10).
         'withholding_rate_pct' => '0',
         'withholding_treaty_rate_pct' => '0',
+        // Stüdyo: yapay zekâ mastering/mix için Polar tek seferlik ürün kimlikleri ve
+        // panelde gösterilen fiyat metni. Ürün kimliği boşsa hizmet kapalıdır.
+        'studio_ai_master_product_id' => '',
+        'studio_ai_master_price' => '',
+        'studio_ai_mix_product_id' => '',
+        'studio_ai_mix_price' => '',
         // Google Search Console doğrulama kodu (meta etiketi içeriği).
         'google_site_verification' => '',
         // İletişim formu mesajlarının gönderileceği adres; boşsa MAIL_FROM_ADDRESS.

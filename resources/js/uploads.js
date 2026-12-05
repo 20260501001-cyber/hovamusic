@@ -129,7 +129,7 @@ export function coverPicker({ maxBytes, size, messages }) {
     };
 }
 
-export function audioUploader({ startUrl, track, maxBytes, messages }) {
+export function audioUploader({ startUrl, track = null, job = null, maxBytes, messages }) {
     return {
         state: 'idle',
         progress: 0,
@@ -186,7 +186,7 @@ export function audioUploader({ startUrl, track, maxBytes, messages }) {
 
             try {
                 this.session = await this.json('POST', startUrl, {
-                    track,
+                    ...(job ? { job } : { track }),
                     name: file.name,
                     size: file.size,
                     fingerprint: await fingerprint(file),
@@ -199,6 +199,13 @@ export function audioUploader({ startUrl, track, maxBytes, messages }) {
 
                 this.state = 'processing';
                 this.progress = 100;
+                if (job) {
+                    // Stüdyo sayfası Livewire değildir; yeni kanal sayfa yenilenince listelenir.
+                    window.location.reload();
+
+                    return;
+                }
+
                 await this.$wire.audioUploaded(track);
                 this.state = 'idle';
             } catch (error) {

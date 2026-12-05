@@ -20,6 +20,7 @@ use App\Http\Controllers\Panel\PreferencesController;
 use App\Http\Controllers\Panel\PrivacyController;
 use App\Http\Controllers\Panel\ReleaseController;
 use App\Http\Controllers\Panel\ReleaseRequestController;
+use App\Http\Controllers\Panel\StudioController;
 use App\Http\Controllers\Panel\TaxFormController;
 use App\Http\Controllers\Panel\UploadController;
 use App\Http\Controllers\Panel\WithdrawalController;
@@ -104,6 +105,16 @@ Route::middleware(['auth', 'verified', 'account.active'])
         Route::post('bildirimler/okundu', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
         Route::get('bildirimler/{notification}', [NotificationController::class, 'open'])->whereUuid('notification')->name('notifications.open');
         Route::post('bildirimler/{notification}/okundu', [NotificationController::class, 'markRead'])->whereUuid('notification')->name('notifications.read');
+
+        Route::get('studyo', [StudioController::class, 'index'])->name('studio.index');
+        Route::post('studyo/master', [StudioController::class, 'master'])->middleware('throttle:10,1')->name('studio.master');
+        Route::post('studyo/mix', [StudioController::class, 'mix'])->middleware('throttle:10,1')->name('studio.mix');
+        Route::get('studyo/{job}', [StudioController::class, 'show'])->name('studio.show');
+        Route::post('studyo/{job}/baslat', [StudioController::class, 'start'])->middleware('throttle:10,1')->name('studio.start');
+        Route::post('studyo/{job}/odeme', [StudioController::class, 'checkout'])->middleware('throttle:10,1')->name('studio.checkout');
+        Route::post('studyo/{job}/uygula', [StudioController::class, 'apply'])->middleware('throttle:10,1')->name('studio.apply');
+        Route::put('studyo/{job}/kanal/{media}', [StudioController::class, 'updateStem'])->name('studio.stems.update');
+        Route::delete('studyo/{job}/kanal/{media}', [StudioController::class, 'destroyStem'])->name('studio.stems.destroy');
 
         Route::middleware('throttle:uploads')->group(function (): void {
             Route::post('yuklemeler', [UploadController::class, 'store'])->name('uploads.store');

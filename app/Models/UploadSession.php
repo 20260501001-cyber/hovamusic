@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['user_id', 'track_id', 'file_name', 'extension', 'total_size', 'received_bytes', 'fingerprint', 'temp_path', 'status', 'media_file_id', 'expires_at'])]
+#[Fillable(['user_id', 'track_id', 'audio_job_id', 'file_name', 'extension', 'total_size', 'received_bytes', 'fingerprint', 'temp_path', 'status', 'media_file_id', 'expires_at'])]
 class UploadSession extends Model
 {
     use HasPublicUlid;
@@ -37,6 +37,16 @@ class UploadSession extends Model
     public function track(): BelongsTo
     {
         return $this->belongsTo(Track::class);
+    }
+
+    /**
+     * Stüdyo mix kanalı yüklemesi (parça yerine).
+     *
+     * @return BelongsTo<AudioJob, $this>
+     */
+    public function audioJob(): BelongsTo
+    {
+        return $this->belongsTo(AudioJob::class);
     }
 
     /**

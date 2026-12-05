@@ -11,6 +11,7 @@
         ['route' => 'panel.dashboard', 'icon' => 'layout-dashboard', 'label' => __('panel.nav.dashboard')],
         ['route' => 'panel.releases.index', 'active' => 'panel.releases.*', 'icon' => 'disc-3', 'label' => __('panel.nav.releases')],
         ['route' => 'panel.artists', 'icon' => 'mic-vocal', 'label' => __('panel.nav.artists')],
+        ['route' => 'panel.studio.index', 'active' => 'panel.studio.*', 'icon' => 'sliders-horizontal', 'label' => __('panel.nav.studio')],
         ['route' => 'panel.earnings.index', 'active' => 'panel.earnings.*', 'icon' => 'wallet', 'label' => __('finance.nav.earnings')],
         ['route' => 'panel.withdrawals.index', 'active' => 'panel.withdrawals.*', 'icon' => 'banknote', 'label' => __('finance.nav.withdrawals')],
         ['route' => 'panel.plans.index', 'active' => 'panel.plans.*', 'icon' => 'credit-card', 'label' => __('panel.nav.plan')],

@@ -59,6 +59,35 @@ class PolarClient
     }
 
     /**
+     * Tek seferlik ürün için ödeme oturumu (stüdyo hizmetleri).
+     *
+     * @param  array<string, string>  $metadata
+     * @return array{id: string, url: string}
+     *
+     * @throws BillingUnavailable
+     */
+    public function createProductCheckout(string $productId, User $user, string $successUrl, array $metadata): array
+    {
+        $response = $this->send('post', '/checkouts/', [
+            'products' => [$productId],
+            'success_url' => $successUrl,
+            'customer_email' => $user->email,
+            'customer_name' => $user->name,
+            'external_customer_id' => $user->ulid,
+            'metadata' => $metadata,
+        ]);
+
+        $id = (string) ($response['id'] ?? '');
+        $url = (string) ($response['url'] ?? '');
+
+        if ($id === '' || $url === '') {
+            throw new BillingUnavailable(__('plans.errors.provider'));
+        }
+
+        return ['id' => $id, 'url' => $url];
+    }
+
+    /**
      * Müşteri portalı: kart, plan değişikliği, iptal ve faturalar.
      *
      * @throws BillingUnavailable

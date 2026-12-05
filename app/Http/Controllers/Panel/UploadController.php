@@ -6,6 +6,7 @@ use App\Domain\Media\ChunkedUploads;
 use App\Domain\Media\OffsetMismatch;
 use App\Domain\Media\UploadRejected;
 use App\Domain\Plans\PlanGate;
+use App\Enums\AudioJobStatus;
 use App\Enums\UploadStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Panel\StartUploadRequest;
@@ -26,6 +27,23 @@ class UploadController extends Controller
 
     public function store(StartUploadRequest $request, PlanGate $plans): JsonResponse
     {
+        // Stüdyo kanal yüklemesi dağıtım planına bağlı değildir; hizmet ayrıca ödenir.
+        if ($request->job() !== null) {
+            try {
+                $session = $this->uploads->startForJob(
+                    $request->user(),
+                    $request->job(),
+                    $request->string('name')->toString(),
+                    $request->integer('size'),
+                    $request->string('fingerprint')->toString(),
+                );
+            } catch (UploadRejected $rejected) {
+                return response()->json(['message' => $rejected->getMessage()], 422);
+            }
+
+            return response()->json($this->state($session), $session->wasRecentlyCreated ? 201 : 200);
+        }
+
         $gate = $plans->canUpload($request->user());
 
         if (! $gate->allowed) {
@@ -57,11 +75,13 @@ class UploadController extends Controller
     public function update(Request $request, UploadSession $upload): JsonResponse
     {
         Gate::authorize('update', $upload);
-        $upload->loadMissing('track.release');
+        $upload->loadMissing(['track.release', 'audioJob']);
 
-        if ($upload->track === null || ! $request->user()->can('update', $upload->track->release)) {
-            abort(403);
-        }
+        $allowed = $upload->audioJob !== null
+            ? $upload->audioJob->user_id === $request->user()->id && $upload->audioJob->status === AudioJobStatus::Draft
+            : $upload->track !== null && $request->user()->can('update', $upload->track->release);
+
+        abort_unless($allowed, 403);
 
         $offset = $request->header('Upload-Offset');
 

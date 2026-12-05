@@ -13,6 +13,7 @@ use Filament\Pages\Page;
 use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\EmbeddedSchema;
 use Filament\Schemas\Components\Form;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use UnitEnum;
 
@@ -23,6 +24,8 @@ use UnitEnum;
  */
 class ManageSettings extends Page
 {
+    private const STUDIO_KEYS = ['studio_ai_master_product_id', 'studio_ai_master_price', 'studio_ai_mix_product_id', 'studio_ai_mix_price'];
+
     protected static string|BackedEnum|null $navigationIcon = 'lucide-sliders-horizontal';
 
     protected static string|UnitEnum|null $navigationGroup = 'Sistem';
@@ -56,7 +59,16 @@ class ManageSettings extends Page
             'isrc_registrant' => (string) $settings->get('isrc_registrant'),
             'google_site_verification' => (string) $settings->get('google_site_verification'),
             'contact_email' => (string) $settings->get('contact_email'),
+            ...$this->studioValues($settings),
         ]);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function studioValues(Settings $settings): array
+    {
+        return collect(self::STUDIO_KEYS)->mapWithKeys(fn (string $key): array => [$key => (string) $settings->get($key)])->all();
     }
 
     public function form(Schema $schema): Schema
@@ -103,6 +115,15 @@ class ManageSettings extends Page
                     ->helperText('İletişim formundan gelen mesajlar bu adrese gider ve İletişim sayfasında gösterilir. Boşsa gönderen adresi kullanılır.')
                     ->email()
                     ->maxLength(191),
+                Section::make('Stüdyo (yapay zekâ mastering ve mix)')
+                    ->description('RoEx API anahtarı (.env ROEX_API_KEY) ve Polar ürün kimliği girildiğinde hizmet açılır. Ürünleri Polar\'da tek seferlik ürün olarak oluştur; fiyat metni panelde gösterilir ve Polar\'daki fiyatla aynı olmalı.')
+                    ->schema([
+                        TextInput::make('studio_ai_master_product_id')->label('Yapay zekâ mastering: Polar ürün kimliği')->maxLength(64)->regex('/^[A-Za-z0-9\-]*$/'),
+                        TextInput::make('studio_ai_master_price')->label('Yapay zekâ mastering: fiyat metni')->placeholder('4,99 $')->maxLength(20),
+                        TextInput::make('studio_ai_mix_product_id')->label('Yapay zekâ mix: Polar ürün kimliği')->maxLength(64)->regex('/^[A-Za-z0-9\-]*$/'),
+                        TextInput::make('studio_ai_mix_price')->label('Yapay zekâ mix: fiyat metni')->placeholder('14,99 $')->maxLength(20),
+                    ])
+                    ->columns(2),
             ]);
     }
 
@@ -130,6 +151,7 @@ class ManageSettings extends Page
             'isrc_registrant' => strtoupper(trim((string) $state['isrc_registrant'])),
             'google_site_verification' => trim((string) ($state['google_site_verification'] ?? '')),
             'contact_email' => trim((string) ($state['contact_email'] ?? '')),
+            ...collect(self::STUDIO_KEYS)->mapWithKeys(fn (string $key): array => [$key => trim((string) ($state[$key] ?? ''))])->all(),
         ];
         $before = [
             'release_min_lead_days' => $settings->releaseLeadDays(),
@@ -138,6 +160,7 @@ class ManageSettings extends Page
             'isrc_registrant' => (string) $settings->get('isrc_registrant'),
             'google_site_verification' => (string) $settings->get('google_site_verification'),
             'contact_email' => (string) $settings->get('contact_email'),
+            ...$this->studioValues($settings),
         ];
 
         $settings->put($data);
