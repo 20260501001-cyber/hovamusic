@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Domain\Media\AudioProbe;
 use App\Domain\Media\AudioValidator;
+use App\Domain\Media\LoudnessMeter;
 use App\Enums\MediaKind;
 use App\Enums\MediaStatus;
 use App\Models\DuplicateFlag;
@@ -15,6 +16,7 @@ use Illuminate\Foundation\Queue\Queueable;
 /**
  * Yüklenen ses dosyasını ffprobe ile ölçer, kurallara göre işaretler ve SHA-256
  * özetiyle başka bir hesapta aynı dosya varsa admin için mükerrer kaydı açar.
+ * Geçerli dosyanın ses yüksekliği de ölçülür (ses kalitesi raporu; yayını engellemez).
  */
 class AnalyzeAudioFile implements ShouldQueue
 {
@@ -29,7 +31,7 @@ class AnalyzeAudioFile implements ShouldQueue
         $this->onQueue('media');
     }
 
-    public function handle(AudioProbe $probe, AudioValidator $validator): void
+    public function handle(AudioProbe $probe, AudioValidator $validator, LoudnessMeter $meter): void
     {
         $media = $this->media;
         $path = $media->absolutePath();
@@ -41,6 +43,7 @@ class AnalyzeAudioFile implements ShouldQueue
         $sha256 = hash_file('sha256', $path);
         $result = $probe->probe($path);
         $errors = $result ? $validator->errors($result) : [__('media.audio.unreadable')];
+        $loudness = $errors === [] ? $meter->measure($path) : null;
 
         $media->forceFill([
             'sha256' => $sha256,
@@ -49,6 +52,9 @@ class AnalyzeAudioFile implements ShouldQueue
             'bit_depth' => $result?->bitDepth,
             'channels' => $result?->channels,
             'duration_ms' => $result?->durationMs,
+            'loudness_lufs' => $loudness?->integratedLufs,
+            'loudness_range_lu' => $loudness?->rangeLu,
+            'true_peak_dbtp' => $loudness?->truePeakDbtp,
             'validation_status' => $errors === [] ? MediaStatus::Valid : MediaStatus::Invalid,
             'validation_errors' => $errors === [] ? null : $errors,
             'analyzed_at' => now(),

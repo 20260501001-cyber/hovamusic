@@ -267,6 +267,15 @@ return [
     ],
 
     'show' => [
+        'page_title' => 'Yayın sayfası',
+        'page_help' => 'Dinleyicilerle paylaşabileceğin sayfa. Yayın tarihine kadar dinleyiciler "yayınlanınca haber ver" diyebilir; yayına girince mağaza bağlantıları burada görünür.',
+        'page_open' => 'Sayfayı aç',
+        'page_copy' => 'Bağlantıyı kopyala',
+        'page_copied' => 'Kopyalandı',
+        'page_subscribers' => '{0} Henüz haber bekleyen yok.|{1} 1 kişi yayın gününü bekliyor.|[2,*] :count kişi yayın gününü bekliyor.',
+        'pitch_title' => 'Spotify\'a öneri (pitch) yap',
+        'pitch_body' => ':deadline tarihine kadar Spotify for Artists\'ten bu yayını editörlere önerirsen şarkın takipçilerinin Release Radar listesine eklenir. Müzik > Yakında bölümünde yayını seçip formu doldur.',
+        'pitch_action' => 'Spotify for Artists',
         'edit' => 'Düzenle',
         'continue' => 'Taslağa devam et',
         'delete' => 'Taslağı sil',

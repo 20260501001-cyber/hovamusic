@@ -60,6 +60,7 @@ return [
 
     'media' => [
         'ffprobe' => env('FFPROBE_PATH', 'ffprobe'),
+        'ffmpeg' => env('FFMPEG_PATH', 'ffmpeg'),
     ],
 
     // Gece yedeği: veritabanı dökümü, kapaklar ve vergi formları (ses dosyaları hariç).

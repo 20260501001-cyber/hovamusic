@@ -612,6 +612,7 @@ write_env() {
     env_set SPOTIFY_CLIENT_ID "$SPOTIFY_CLIENT_ID"
     env_set SPOTIFY_CLIENT_SECRET "$SPOTIFY_CLIENT_SECRET"
     env_set FFPROBE_PATH /usr/bin/ffprobe
+    env_set FFMPEG_PATH /usr/bin/ffmpeg
     env_set BACKUP_PATH "$BACKUP_DIR"
     env_set BACKUP_MYSQLDUMP /usr/bin/mysqldump
     env_set TRUSTED_PROXIES "$proxies"

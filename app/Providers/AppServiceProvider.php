@@ -11,7 +11,10 @@ use App\Domain\Instagram\InstagramFeed;
 use App\Domain\Instagram\InstagramGraphFeed;
 use App\Domain\Instagram\InstagramTokenStore;
 use App\Domain\Media\AudioProbe;
+use App\Domain\Media\FfmpegLoudnessMeter;
 use App\Domain\Media\FfprobeAudioProbe;
+use App\Domain\Media\LoudnessMeter;
+use App\Domain\Media\NullLoudnessMeter;
 use App\Domain\Spotify\FakeSpotifyCatalog;
 use App\Domain\Spotify\SpotifyCatalog;
 use App\Domain\Spotify\SpotifyWebApiCatalog;
@@ -70,6 +73,10 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(PolarClient::class, fn (): PolarClient => PolarClient::fromConfig());
 
         $this->app->bind(AudioProbe::class, fn (): AudioProbe => new FfprobeAudioProbe((string) config('hova.media.ffprobe')));
+
+        $this->app->bind(LoudnessMeter::class, fn (): LoudnessMeter => $this->app->runningUnitTests()
+            ? new NullLoudnessMeter
+            : new FfmpegLoudnessMeter((string) config('hova.media.ffmpeg')));
     }
 
     public function boot(): void

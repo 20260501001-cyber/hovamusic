@@ -47,6 +47,7 @@ class Release extends Model
             'first_submitted_at' => 'datetime',
             'locked_at' => 'datetime',
             'spotify_checked_at' => 'datetime',
+            'pitch_reminded_at' => 'datetime',
             'wizard_step' => 'integer',
         ];
     }
@@ -139,6 +140,23 @@ class Release extends Model
     public function spotifyMatches(): HasMany
     {
         return $this->hasMany(SpotifyMatch::class)->latest('id');
+    }
+
+    /**
+     * @return HasMany<ReleaseSubscriber, $this>
+     */
+    public function subscribers(): HasMany
+    {
+        return $this->hasMany(ReleaseSubscriber::class);
+    }
+
+    /**
+     * Herkese açık yayın sayfası: onaylanmış, mağazalara gönderilmiş ya da yayında olan yayın.
+     */
+    public function hasPublicPage(): bool
+    {
+        return in_array($this->status, [ReleaseStatus::Approved, ReleaseStatus::Delivered, ReleaseStatus::Live], true)
+            && $this->release_date !== null;
     }
 
     public function isEditable(): bool

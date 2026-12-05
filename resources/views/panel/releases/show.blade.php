@@ -33,6 +33,36 @@
         <x-ui.alert tone="info" :title="__('release.show.locked')" />
     @endcannot
 
+    @if ($pitchDeadline)
+        <x-ui.alert tone="info" :title="__('release.show.pitch_title')">
+            {{ __('release.show.pitch_body', ['deadline' => \App\Support\Format::longDate($pitchDeadline)]) }}
+            <x-slot:action>
+                <x-ui.button href="https://artists.spotify.com" size="s" variant="secondary" icon-right="external-link" target="_blank" rel="noopener noreferrer">{{ __('release.show.pitch_action') }}</x-ui.button>
+            </x-slot:action>
+        </x-ui.alert>
+    @endif
+
+    @if ($pageUrl)
+        <section class="hm-card" aria-labelledby="sayfa-baslik">
+            <div class="hm-card__head">
+                <h2 id="sayfa-baslik" class="hm-h3">{{ __('release.show.page_title') }}</h2>
+                <p class="hm-muted m-0 text-sm">{{ __('release.show.page_help') }}</p>
+            </div>
+            <div class="hm-card__body grid gap-3">
+                <p class="m-0 hm-code break-all">{{ $pageUrl }}</p>
+                <div class="flex flex-wrap items-center gap-2">
+                    <x-ui.button :href="$pageUrl" variant="primary" size="s" icon-right="external-link" target="_blank" rel="noopener">{{ __('release.show.page_open') }}</x-ui.button>
+                    <button type="button" class="hm-btn hm-btn--secondary hm-btn--s" data-copy="{{ $pageUrl }}">
+                        <x-lucide-copy class="hm-icon" width="16" height="16" aria-hidden="true" />
+                        <span>{{ __('release.show.page_copy') }}</span>
+                        <span data-copy-done hidden role="status">· {{ __('release.show.page_copied') }}</span>
+                    </button>
+                </div>
+                <p class="m-0 text-sm text-ink-muted">{{ trans_choice('release.show.page_subscribers', $subscriberCount, ['count' => $subscriberCount]) }}</p>
+            </div>
+        </section>
+    @endif
+
     @if ($storeLinks->isNotEmpty())
         <section class="hm-card" aria-labelledby="magaza-baslik">
             <div class="hm-card__head">
