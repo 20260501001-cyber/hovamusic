@@ -59,6 +59,7 @@ return [
 
     'ledger' => [
         'earning' => ':periods dönemi kazancı',
+        'split_earning' => 'Gelir paylaşımı: :track (:pct), :periods dönemi',
         'reversal' => 'Rapor geri alındı: :reason',
         'unblock' => 'Plan aktif oldu; bloke kazanç serbest bırakıldı',
         'withdrawal_reserve' => 'Para çekme talebi için ayrıldı',

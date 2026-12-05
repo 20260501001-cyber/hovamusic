@@ -104,6 +104,10 @@
         @endif
     </section>
 
+    @if ($release->tracks->isNotEmpty() && $release->user_id === auth()->id())
+        @include('panel.releases.partials.splits', ['release' => $release])
+    @endif
+
     @if ($requestsVisible)
         @include('panel.releases.partials.requests', ['release' => $release, 'canCorrection' => $canCorrection, 'canTakedown' => $canTakedown])
     @endif

@@ -39,6 +39,16 @@ class Track extends Model
     }
 
     /**
+     * Gelir paylaşımları (geçmiş dahil).
+     *
+     * @return HasMany<TrackSplit, $this>
+     */
+    public function splits(): HasMany
+    {
+        return $this->hasMany(TrackSplit::class);
+    }
+
+    /**
      * @return BelongsTo<Release, $this>
      */
     public function release(): BelongsTo

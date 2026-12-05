@@ -2,6 +2,7 @@
 
 namespace App\Domain\Finance;
 
+use App\Domain\Splits\SplitAllocator;
 use App\Enums\LedgerBucket;
 use App\Enums\LedgerEntryType;
 use App\Enums\ReportImportStatus;
@@ -12,6 +13,7 @@ use App\Models\ReportLine;
 use App\Models\StreamStat;
 use App\Models\User;
 use App\Notifications\EarningsAdded;
+use App\Support\Format;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -28,6 +30,7 @@ class ReportApproval
     public function __construct(
         private readonly Ledger $ledger,
         private readonly ReportCalculator $calculator,
+        private readonly SplitAllocator $splits,
     ) {}
 
     /**
@@ -60,8 +63,16 @@ class ReportApproval
                 ->selectRaw('user_id, SUM(user_amount_usd) as total')
                 ->pluck('total', 'user_id');
 
+            // Gelir paylaşımı: alıcının payı sahibin kazancından düşer, alıcıya ayrı yazılır.
+            $allocations = $this->splits->allocate($import);
+            $deductions = [];
+
+            foreach ($allocations as $allocation) {
+                $deductions[$allocation['owner_id']] = ($deductions[$allocation['owner_id']] ?? Money::ledger('0'))->plus($allocation['amount']);
+            }
+
             foreach ($totals as $userId => $total) {
-                $amount = Money::ledger((string) $total);
+                $amount = Money::ledger((string) $total)->minus($deductions[$userId] ?? Money::ledger('0'));
 
                 if ($amount->isZero()) {
                     continue;
@@ -74,7 +85,22 @@ class ReportApproval
                 $this->ledger->post($user, $bucket, LedgerEntryType::Earning, $amount, $import,
                     __('finance.ledger.earning', ['periods' => implode(', ', $import->periods ?? [])]), actor: $admin);
 
-                $notify[$userId] = [$amount, $bucket];
+                $notify[] = [$userId, $amount, $bucket];
+            }
+
+            foreach ($allocations as $allocation) {
+                $recipient = User::withTrashed()->findOrFail($allocation['recipient_id']);
+                $this->ledger->lock($recipient);
+
+                // Paylaşım alıcısı plan gerektirmeden çekebilir.
+                $this->ledger->post($recipient, LedgerBucket::Available, LedgerEntryType::Earning, $allocation['amount'], $import,
+                    __('finance.ledger.split_earning', [
+                        'track' => (string) $allocation['split']->track?->title,
+                        'pct' => Format::percent((string) $allocation['split']->share_pct),
+                        'periods' => implode(', ', $import->periods ?? []),
+                    ]), actor: $admin);
+
+                $notify[] = [$recipient->id, $allocation['amount'], LedgerBucket::Available];
             }
 
             StreamStat::query()->insertUsing(
@@ -95,7 +121,7 @@ class ReportApproval
         });
 
         DB::afterCommit(function () use ($notify, $import): void {
-            foreach ($notify as $userId => [$amount, $bucket]) {
+            foreach ($notify as [$userId, $amount, $bucket]) {
                 User::query()->find($userId)?->notify(new EarningsAdded($import, (string) $amount, $bucket));
             }
         });

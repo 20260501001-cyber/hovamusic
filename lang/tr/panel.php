@@ -6,6 +6,7 @@ return [
         'dashboard' => 'Genel bakış',
         'releases' => 'Yayınlarım',
         'studio' => 'Stüdyo',
+        'splits' => 'Gelir paylaşımı',
         'artists' => 'Sanatçılar',
         'account' => 'Hesap ayarları',
         'notifications' => 'Bildirimler',

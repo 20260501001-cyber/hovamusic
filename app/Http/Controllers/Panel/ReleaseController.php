@@ -8,6 +8,7 @@ use App\Domain\Releases\ReleaseRequests;
 use App\Domain\Users\Impersonation;
 use App\Enums\ReleaseStatus;
 use App\Enums\RequestType;
+use App\Enums\SplitStatus;
 use App\Http\Controllers\Controller;
 use App\Livewire\Releases\Wizard\CoverStep;
 use App\Livewire\Releases\Wizard\InfoStep;
@@ -58,7 +59,7 @@ class ReleaseController extends Controller
     {
         Gate::authorize('view', $release);
 
-        $release->load(['cover', 'artists', 'genre', 'subgenre', 'platforms', 'tracks.audio', 'tracks.artists', 'statusLogs', 'storeLinks.platform', 'requests']);
+        $release->load(['cover', 'artists', 'genre', 'subgenre', 'platforms', 'tracks.audio', 'tracks.artists', 'statusLogs', 'storeLinks.platform', 'requests', 'tracks.splits' => fn ($query) => $query->whereIn('status', [SplitStatus::Pending, SplitStatus::Accepted])->with('recipient')]);
 
         return view('panel.releases.show', [
             'release' => $release,
