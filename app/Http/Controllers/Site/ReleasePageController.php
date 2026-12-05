@@ -25,7 +25,7 @@ class ReleasePageController extends Controller
     {
         abort_unless($release->hasPublicPage(), 404);
 
-        $release->load(['cover', 'artists', 'tracks' => fn ($query) => $query->orderBy('position'), 'storeLinks.platform']);
+        $release->load(['cover', 'artists.artist', 'tracks' => fn ($query) => $query->orderBy('position'), 'storeLinks.platform']);
         $live = $release->status === ReleaseStatus::Live;
         $artist = $release->artistLine();
         $coverUrl = $covers->url($release);

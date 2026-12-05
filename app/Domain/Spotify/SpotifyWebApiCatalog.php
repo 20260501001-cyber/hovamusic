@@ -100,6 +100,37 @@ class SpotifyWebApiCatalog implements SpotifyCatalog
         return $match;
     }
 
+    public function artistAlbums(string $artistId): array
+    {
+        $albums = [];
+        $query = ['include_groups' => 'album,single', 'limit' => 10, 'offset' => 0];
+
+        // Development Mode'da sayfa boyutu küçük tutulur; en fazla 5 sayfa okunur.
+        for ($page = 0; $page < 5; $page++) {
+            $response = $this->get('/artists/'.rawurlencode($artistId).'/albums', $query, allowNotFound: true);
+
+            if (! $response->successful()) {
+                break;
+            }
+
+            foreach ((array) $response->json('items', []) as $item) {
+                if (is_array($item) && isset($item['id'], $item['name'])) {
+                    $albums[] = SpotifyAlbum::fromApi($item);
+                }
+            }
+
+            if (! $response->json('next')) {
+                break;
+            }
+
+            $query['offset'] += 10;
+        }
+
+        usort($albums, fn (SpotifyAlbum $a, SpotifyAlbum $b): int => strcmp((string) $b->releaseDate, (string) $a->releaseDate));
+
+        return $albums;
+    }
+
     /**
      * @param  array<string, mixed>  $query
      */

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\ReleaseArchiveController;
+use App\Http\Controllers\Admin\SpotifyConnectController;
 use App\Http\Controllers\Admin\TaxFormDownloadController;
 use App\Http\Controllers\CookieConsentController;
 use App\Http\Controllers\Dev\DevLoginController;
@@ -25,9 +26,12 @@ use App\Http\Controllers\Panel\StudioController;
 use App\Http\Controllers\Panel\TaxFormController;
 use App\Http\Controllers\Panel\UploadController;
 use App\Http\Controllers\Panel\WithdrawalController;
+use App\Http\Controllers\Panel\YearInReviewController;
+use App\Http\Controllers\Site\ArtistPageController;
 use App\Http\Controllers\Site\BlogController;
 use App\Http\Controllers\Site\ContactController;
 use App\Http\Controllers\Site\FaqController;
+use App\Http\Controllers\Site\NowPlayingController;
 use App\Http\Controllers\Site\PageController;
 use App\Http\Controllers\Site\PlatformsController;
 use App\Http\Controllers\Site\PricingController;
@@ -52,6 +56,8 @@ Route::get('iletisim', [ContactController::class, 'show'])->name('contact');
 Route::post('iletisim', [ContactController::class, 'store'])->middleware('throttle:5,10')->name('contact.store');
 Route::get('dinle/{release}', [ReleasePageController::class, 'show'])->name('release-page.show');
 Route::post('dinle/{release}/haber-ver', [ReleasePageController::class, 'subscribe'])->middleware('throttle:10,10')->name('release-page.subscribe');
+Route::get('sanatci/{artist}', ArtistPageController::class)->name('artist-page.show');
+Route::get('simdi-calan', NowPlayingController::class)->middleware('throttle:30,1')->name('now-playing');
 Route::get('sitemap.xml', SitemapController::class)->name('sitemap');
 Route::get('robots.txt', RobotsController::class)->name('robots');
 
@@ -107,6 +113,9 @@ Route::middleware(['auth', 'verified', 'account.active'])
         Route::get('bildirimler/{notification}', [NotificationController::class, 'open'])->whereUuid('notification')->name('notifications.open');
         Route::post('bildirimler/{notification}/okundu', [NotificationController::class, 'markRead'])->whereUuid('notification')->name('notifications.read');
 
+        Route::get('yil-ozeti/{year?}', [YearInReviewController::class, 'show'])->whereNumber('year')->name('wrapped.show');
+        Route::get('yil-ozeti/{year}/gorsel.png', [YearInReviewController::class, 'image'])->whereNumber('year')->middleware('throttle:20,1')->name('wrapped.image');
+
         Route::get('paylasimlar', [SplitController::class, 'index'])->name('splits.index');
         Route::post('paylasimlar', [SplitController::class, 'store'])->middleware('throttle:10,1')->name('splits.store');
         Route::post('paylasimlar/{split}/kabul', [SplitController::class, 'accept'])->middleware('throttle:10,1')->name('splits.accept');
@@ -143,6 +152,15 @@ if (app()->environment('local')) {
 Route::get('medya/{media}', MediaController::class)
     ->middleware(['signed', 'auth:web,admin'])
     ->name('media.show');
+
+// Hova'nın Spotify hesabını bağlama (Süper Admin).
+Route::prefix(AdminPanelProvider::path())
+    ->middleware([RestrictAdminIp::class, 'auth:admin'])
+    ->name('admin.')
+    ->group(function (): void {
+        Route::get('spotify/baglan', [SpotifyConnectController::class, 'redirect'])->middleware('throttle:10,1')->name('spotify.connect');
+        Route::get('spotify/geri-donus', [SpotifyConnectController::class, 'callback'])->middleware('throttle:10,1')->name('spotify.callback');
+    });
 
 // Admin indirmeleri: Filament dışında, aynı admin yolu altında, imzalı ve süreli.
 Route::prefix(AdminPanelProvider::path())

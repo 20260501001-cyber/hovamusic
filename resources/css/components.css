@@ -767,3 +767,59 @@
 .hm-rp__track { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hm-rp__dur { font: 400 13px/18px var(--font-mono); color: var(--ink-subtle); }
 .hm-rp__credit { margin: 0 auto; padding-bottom: var(--space-8); text-align: center; font: 400 12px/18px var(--font-mono); color: var(--ink-subtle); }
+
+/* Ana sayfa: şu an çalan (Hova'nın Spotify hesabı) */
+.hm-now { display: inline-flex; align-items: center; gap: var(--space-3); max-width: 100%; padding: var(--space-2) var(--space-4) var(--space-2) var(--space-2); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-pill); color: var(--ink); text-decoration: none; transition: border-color 120ms ease; justify-self: start; }
+.hm-now[hidden] { display: none; }
+.hm-now:hover { border-color: var(--line-strong); }
+.hm-now__art { width: 44px; height: 44px; border-radius: var(--radius-s); object-fit: cover; flex: none; }
+.hm-now__eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; flex: none; }
+.hm-now__eq span { width: 3px; background: var(--accent-ink); border-radius: 1px; animation: hm-now-eq 900ms ease-in-out infinite alternate; }
+.hm-now__eq span:nth-child(2) { animation-delay: 200ms; }
+.hm-now__eq span:nth-child(3) { animation-delay: 400ms; }
+.hm-now__text { display: grid; min-width: 0; }
+.hm-now__label { font: 500 11px/16px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); }
+.hm-now__title { font: 500 15px/20px var(--font-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hm-now__go { color: var(--ink-muted); flex: none; }
+@keyframes hm-now-eq { from { height: 3px; } to { height: 14px; } }
+@media (prefers-reduced-motion: reduce) { .hm-now__eq span { animation: none; height: 8px; } }
+
+/* Herkese açık sanatçı sayfası */
+.hm-ap { display: grid; gap: var(--space-8); padding-block: var(--space-8); }
+.hm-ap__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-6); }
+.hm-ap__photo { width: 160px; height: 160px; border-radius: 50%; object-fit: cover; background: var(--surface); flex: none; }
+.hm-ap__photo--empty { display: grid; place-items: center; color: var(--ink-muted); border: 1px solid var(--line); }
+.hm-ap__intro { display: grid; gap: var(--space-3); justify-items: start; }
+.hm-ap__name { margin: 0; font-size: clamp(40px, 6vw, 80px); line-height: 1; font-weight: 800; font-stretch: 112%; letter-spacing: -0.035em; }
+.hm-ap__block { display: grid; gap: var(--space-5); }
+.hm-ap__title { margin: 0; font-size: 24px; line-height: 32px; font-weight: 700; }
+.hm-ap__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: var(--space-6) var(--space-5); margin: 0; padding: 0; list-style: none; }
+.hm-ap__item { display: grid; gap: var(--space-2); color: var(--ink); text-decoration: none; }
+.hm-ap__item img, .hm-ap__cover-empty { width: 100%; aspect-ratio: 1; height: auto; border-radius: var(--radius-s); object-fit: cover; background: var(--surface); }
+.hm-ap__cover-empty { display: grid; place-items: center; color: var(--ink-muted); border: 1px solid var(--line); }
+.hm-ap__item:hover img { opacity: 0.85; }
+.hm-ap__item-title { font: 600 15px/20px var(--font-sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hm-ap__item-meta { font: 400 13px/18px var(--font-sans); color: var(--ink-muted); }
+.hm-ap__note { margin: 0; font-size: 13px; color: var(--ink-muted); }
+.hm-rp__profiles { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: 0; font-size: 14px; }
+
+/* Panel: yıl özeti */
+.hm-wrap { display: grid; gap: var(--space-6); }
+.hm-wrap__hero { display: grid; gap: var(--space-4); padding: var(--space-7) var(--space-6); background: var(--accent-soft); border-color: transparent; }
+.hm-wrap__label { margin: 0; font: 500 12px/16px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-ink); }
+.hm-wrap__big { margin: 0; font-size: clamp(56px, 9vw, 112px); line-height: 1; font-weight: 800; font-stretch: 112%; letter-spacing: -0.04em; }
+.hm-wrap__facts { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-7); margin: 0; }
+.hm-wrap__facts dt { font-size: 13px; color: var(--ink-muted); }
+.hm-wrap__facts dd { margin: 0; font-size: 24px; font-weight: 700; }
+.hm-wrap__list { display: grid; gap: var(--space-3); margin: 0; list-style: none; }
+.hm-wrap__list li { display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: var(--space-3); }
+.hm-wrap__rank { font: 600 14px/1 var(--font-mono); color: var(--accent-ink); }
+.hm-wrap__name { display: grid; font-weight: 600; min-width: 0; }
+.hm-wrap__name small { font-weight: 400; font-size: 13px; color: var(--ink-muted); }
+.hm-wrap__num { font: 500 14px/1 var(--font-mono); color: var(--ink-muted); }
+.hm-wrap__bars { display: grid; gap: var(--space-4); margin: 0; list-style: none; }
+.hm-wrap__bar-label { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: var(--space-1); }
+.hm-wrap__bar { display: block; height: 8px; border-radius: var(--radius-pill); background: var(--line); overflow: hidden; }
+.hm-wrap__bar span { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+.hm-wrap__share { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-5); }
+.hm-wrap__share img { width: 270px; height: auto; border-radius: var(--radius-m); border: 1px solid var(--line); }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Spotify\NowPlaying;
 use App\Support\Content\PublicContent;
 use App\Support\Seo\SeoFactory;
 use App\Support\Settings;
@@ -28,6 +29,7 @@ class HomeController extends Controller
             'contactEmail' => (string) $settings->get('contact_email'),
             'instagramPosts' => $content->instagramPosts(),
             'instagramHandle' => (string) config('services.instagram.username'),
+            'nowPlaying' => app(NowPlaying::class)->enabled(),
         ]);
     }
 }

@@ -25,6 +25,9 @@
                             <x-ui.button :href="route('pricing')" variant="secondary">{{ __('site.home.cta_secondary') }}</x-ui.button>
                         @endif
                     </div>
+                    @if ($nowPlaying)
+                        @include('site.partials.now-playing')
+                    @endif
                 </div>
             </div>
             <p class="hm-home-wordmark" aria-hidden="true">hova</p>

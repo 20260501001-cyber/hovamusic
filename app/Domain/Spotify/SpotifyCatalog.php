@@ -33,4 +33,13 @@ interface SpotifyCatalog
      * @throws SpotifyUnavailable
      */
     public function findTrackByIsrc(string $isrc): ?SpotifyTrack;
+
+    /**
+     * Sanatçı sayfası: sanatçının albüm ve single'ları (en yeniden eskiye, en fazla 50).
+     *
+     * @return list<SpotifyAlbum>
+     *
+     * @throws SpotifyUnavailable
+     */
+    public function artistAlbums(string $artistId): array;
 }

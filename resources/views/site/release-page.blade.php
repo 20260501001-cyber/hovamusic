@@ -14,6 +14,14 @@
             <p class="hm-eyebrow hm-eyebrow--dot">{{ $release->type?->label() }}</p>
             <h1 id="yayin-baslik" class="hm-rp__title">{{ $release->displayTitle() }}</h1>
             @if ($artist !== '')<p class="hm-rp__artist">{{ $artist }}</p>@endif
+            @php($profiles = $release->artists->filter(fn ($credit) => $credit->artist !== null)->unique('artist_id'))
+            @if ($profiles->isNotEmpty())
+                <p class="hm-rp__profiles">
+                    @foreach ($profiles as $credit)
+                        <a class="hm-link" href="{{ route('artist-page.show', $credit->artist) }}">{{ __('site.artist_page.link', ['name' => $credit->artist->name]) }}</a>
+                    @endforeach
+                </p>
+            @endif
             <p class="hm-rp__meta">
                 @if ($live)
                     {{ __('site.release_page.released_on', ['date' => Format::longDate($release->release_date)]) }}
