@@ -16,6 +16,7 @@ use App\Domain\Media\FfprobeAudioProbe;
 use App\Domain\Media\LoudnessMeter;
 use App\Domain\Media\NullLoudnessMeter;
 use App\Domain\Spotify\FakeSpotifyCatalog;
+use App\Domain\Spotify\SpotifyAccount;
 use App\Domain\Spotify\SpotifyCatalog;
 use App\Domain\Spotify\SpotifyWebApiCatalog;
 use App\Domain\Spotify\UnavailableSpotifyCatalog;
@@ -49,6 +50,12 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(Settings::class);
+
+        $this->app->singleton(SpotifyAccount::class, fn (): SpotifyAccount => new SpotifyAccount(
+            $this->app->make(Settings::class),
+            (string) config('services.spotify.client_id'),
+            (string) config('services.spotify.client_secret'),
+        ));
 
         $this->app->singleton(SpotifyCatalog::class, function (): SpotifyCatalog {
             if ($this->app->runningUnitTests()) {

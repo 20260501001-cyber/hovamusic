@@ -7,6 +7,7 @@ return [
         'releases' => 'Yayınlarım',
         'studio' => 'Stüdyo',
         'splits' => 'Gelir paylaşımı',
+        'wrapped' => 'Yıl özeti',
         'artists' => 'Sanatçılar',
         'account' => 'Hesap ayarları',
         'notifications' => 'Bildirimler',

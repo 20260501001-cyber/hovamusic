@@ -99,6 +99,27 @@ return [
         'closing_body' => 'Hesap açmak ücretsiz. Yayınını hazırlayıp kaydedebilir, göndermeye hazır olduğunda sana uygun planı seçebilirsin.',
     ],
 
+    'now_playing' => [
+        'label' => 'Şu an Hova\'da çalıyor',
+        'hova' => 'Şu an çalıyor · Hova sanatçısı',
+    ],
+
+    'artist_page' => [
+        'eyebrow' => 'Sanatçı',
+        'description' => ':name şarkıları, albümleri ve yeni çıkışları. Hova Music ile dağıtılan yayınlar ve tüm diskografi.',
+        'spotify' => 'Spotify\'da dinle',
+        'hova_releases' => 'Hova Music yayınları',
+        'discography' => 'Spotify\'daki diğer yayınlar',
+        'discography_note' => 'Bu liste Spotify\'dan alınır ve günde iki kez güncellenir.',
+        'coming' => 'Yakında',
+        'link' => ':name sanatçı sayfası',
+        'types' => [
+            'album' => 'Albüm',
+            'single' => 'Single',
+            'compilation' => 'Derleme',
+        ],
+    ],
+
     'release_page' => [
         'description' => ':artist imzalı ":title" dijital platformlarda. Dinlemek için platformunu seç.',
         'cover_alt' => ':title kapak görseli',

@@ -24,6 +24,9 @@ class FakeSpotifyCatalog implements SpotifyCatalog
 
     public int $lookups = 0;
 
+    /** @var array<string, list<SpotifyAlbum>> */
+    private array $artistAlbums = [];
+
     public function __construct()
     {
         $this->add(new SpotifyArtist('4tZwfgrHOc3mvqYlEYSvVi', 'Deniz Yılmaz', 'https://open.spotify.com/artist/4tZwfgrHOc3mvqYlEYSvVi', 'https://i.scdn.co/image/deniz'));
@@ -88,5 +91,22 @@ class FakeSpotifyCatalog implements SpotifyCatalog
         $this->lookups++;
 
         return $this->tracks[strtoupper($isrc)] ?? null;
+    }
+
+    /**
+     * @param  list<SpotifyAlbum>  $albums
+     */
+    public function addArtistAlbums(string $artistId, array $albums): static
+    {
+        $this->artistAlbums[$artistId] = $albums;
+
+        return $this;
+    }
+
+    public function artistAlbums(string $artistId): array
+    {
+        $this->lookups++;
+
+        return $this->artistAlbums[$artistId] ?? [];
     }
 }

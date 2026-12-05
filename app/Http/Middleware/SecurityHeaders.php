@@ -54,13 +54,12 @@ class SecurityHeaders
         $style = ["'self'", "'unsafe-inline'"];
         $connect = ["'self'"];
 
-        $image = ["'self'", 'data:', 'blob:'];
+        // Spotify kapak ve sanatçı görselleri (şimdi çalan, sanatçı sayfası, arama).
+        $image = ["'self'", 'data:', 'blob:', 'https://i.scdn.co'];
         $form = ["'self'"];
 
         if ($this->isApplicationArea($request)) {
             $script[] = "'unsafe-eval'";
-            // Spotify sanatçı aramasındaki profil görselleri.
-            $image[] = 'https://i.scdn.co';
             // "Ödemeye geç" ve "Planı yönet" formları Polar'a yönlendirir; tarayıcı
             // form-action'ı yönlendirmenin hedefine de uygular.
             $form[] = 'https://polar.sh';

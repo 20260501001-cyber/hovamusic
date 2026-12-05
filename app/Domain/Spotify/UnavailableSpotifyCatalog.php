@@ -36,4 +36,9 @@ class UnavailableSpotifyCatalog implements SpotifyCatalog
     {
         throw new SpotifyUnavailable('Spotify bağlantısı yapılandırılmadı.');
     }
+
+    public function artistAlbums(string $artistId): array
+    {
+        throw new SpotifyUnavailable('Spotify bağlantısı yapılandırılmadı.');
+    }
 }

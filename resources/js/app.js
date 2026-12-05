@@ -146,3 +146,48 @@ document.addEventListener('click', (event) => {
         }).catch(() => {});
     }
 });
+
+// Ana sayfa: Hova'nın Spotify hesabında o an çalan parça. Sekme görünürken 30 saniyede bir yenilenir.
+const nowPlaying = document.querySelector('[data-now-playing]');
+
+if (nowPlaying) {
+    const art = nowPlaying.querySelector('[data-now-art]');
+    const title = nowPlaying.querySelector('[data-now-title]');
+    const label = nowPlaying.querySelector('[data-now-label]');
+    const defaultLabel = label.textContent;
+
+    const refresh = async () => {
+        if (document.hidden) {
+            return;
+        }
+
+        try {
+            const response = await fetch(nowPlaying.dataset.nowPlaying, { headers: { Accept: 'application/json' } });
+            const { playing } = await response.json();
+
+            if (!playing) {
+                nowPlaying.hidden = true;
+
+                return;
+            }
+
+            title.textContent = playing.artists ? `${playing.name} — ${playing.artists}` : playing.name;
+            label.textContent = playing.hova ? label.dataset.hova : defaultLabel;
+            nowPlaying.href = playing.page || playing.url;
+            nowPlaying.target = playing.page ? '_self' : '_blank';
+            art.hidden = !playing.image;
+
+            if (playing.image) {
+                art.src = playing.image;
+            }
+
+            nowPlaying.hidden = false;
+        } catch {
+            nowPlaying.hidden = true;
+        }
+    };
+
+    refresh();
+    setInterval(refresh, 30000);
+    document.addEventListener('visibilitychange', refresh);
+}
