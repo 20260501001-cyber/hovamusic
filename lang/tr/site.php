@@ -99,6 +99,13 @@ return [
         'closing_body' => 'Hesap açmak ücretsiz. Yayınını hazırlayıp kaydedebilir, göndermeye hazır olduğunda sana uygun planı seçebilirsin.',
     ],
 
+    'api_docs' => [
+        'eyebrow' => 'Geliştiriciler',
+        'title' => 'API belgeleri',
+        'description' => 'Hova Music API ile kendi sitenden yayın yükle, durumunu takip et ve kazanç verini çek.',
+        'lead' => 'Kendi sitenden ya da uygulamandan yayın yükle, durumunu takip et, kazanç verini çek. API, panelden alınan aylık eklentiyle çalışır.',
+    ],
+
     'now_playing' => [
         'label' => 'Şu an Hova\'da çalıyor',
         'hova' => 'Şu an çalıyor · Hova sanatçısı',

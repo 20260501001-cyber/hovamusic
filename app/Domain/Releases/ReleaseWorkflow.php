@@ -2,6 +2,8 @@
 
 namespace App\Domain\Releases;
 
+use App\Domain\Api\ApiPresenter;
+use App\Domain\Api\WebhookDispatcher;
 use App\Enums\ReleaseStatus;
 use App\Models\Admin;
 use App\Models\Release;
@@ -127,6 +129,15 @@ class ReleaseWorkflow
             DB::afterCommit(function () use ($release, $log): void {
                 $release->loadMissing('user');
                 $release->user?->notify(new ReleaseStatusChanged($release, $log));
+
+                // API eklentisi olan kullanıcının sitesine bildirim (webhook tanımlıysa).
+                if ($release->user !== null) {
+                    app(WebhookDispatcher::class)->dispatch($release->user, 'release.status_changed', [
+                        'from' => $log->from_status?->value,
+                        'to' => $log->to_status?->value,
+                        'release' => ApiPresenter::release($release->fresh(), withTracks: false),
+                    ]);
+                }
             });
 
             return $release;

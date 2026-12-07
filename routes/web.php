@@ -14,6 +14,7 @@ use App\Http\Controllers\Panel\ArtistController;
 use App\Http\Controllers\Panel\BillingProfileController;
 use App\Http\Controllers\Panel\DashboardController;
 use App\Http\Controllers\Panel\EarningsController;
+use App\Http\Controllers\Panel\ExtrasController;
 use App\Http\Controllers\Panel\NotificationController;
 use App\Http\Controllers\Panel\PayoutMethodController;
 use App\Http\Controllers\Panel\PlanController;
@@ -27,6 +28,7 @@ use App\Http\Controllers\Panel\TaxFormController;
 use App\Http\Controllers\Panel\UploadController;
 use App\Http\Controllers\Panel\WithdrawalController;
 use App\Http\Controllers\Panel\YearInReviewController;
+use App\Http\Controllers\Site\ApiDocsController;
 use App\Http\Controllers\Site\ArtistPageController;
 use App\Http\Controllers\Site\BlogController;
 use App\Http\Controllers\Site\ContactController;
@@ -57,6 +59,7 @@ Route::post('iletisim', [ContactController::class, 'store'])->middleware('thrott
 Route::get('dinle/{release}', [ReleasePageController::class, 'show'])->name('release-page.show');
 Route::post('dinle/{release}/haber-ver', [ReleasePageController::class, 'subscribe'])->middleware('throttle:10,10')->name('release-page.subscribe');
 Route::get('sanatci/{artist}', ArtistPageController::class)->name('artist-page.show');
+Route::get('api-belgeleri', ApiDocsController::class)->name('api-docs');
 Route::get('simdi-calan', NowPlayingController::class)->middleware('throttle:30,1')->name('now-playing');
 Route::get('sitemap.xml', SitemapController::class)->name('sitemap');
 Route::get('robots.txt', RobotsController::class)->name('robots');
@@ -112,6 +115,16 @@ Route::middleware(['auth', 'verified', 'account.active'])
         Route::post('bildirimler/okundu', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
         Route::get('bildirimler/{notification}', [NotificationController::class, 'open'])->whereUuid('notification')->name('notifications.open');
         Route::post('bildirimler/{notification}/okundu', [NotificationController::class, 'markRead'])->whereUuid('notification')->name('notifications.read');
+
+        Route::get('ekstra-hizmetler', [ExtrasController::class, 'index'])->name('extras.index');
+        Route::get('ekstra-hizmetler/api', [ExtrasController::class, 'api'])->name('extras.api');
+        Route::post('ekstra-hizmetler/api/abone-ol', [ExtrasController::class, 'subscribe'])->middleware('throttle:10,1')->name('extras.api.subscribe');
+        Route::post('ekstra-hizmetler/api/anahtarlar', [ExtrasController::class, 'storeKey'])->middleware('throttle:10,1')->name('extras.api.keys.store');
+        Route::delete('ekstra-hizmetler/api/anahtarlar/{key}', [ExtrasController::class, 'revokeKey'])->name('extras.api.keys.destroy');
+        Route::put('ekstra-hizmetler/api/webhook', [ExtrasController::class, 'saveWebhook'])->middleware('throttle:10,1')->name('extras.api.webhook.save');
+        Route::post('ekstra-hizmetler/api/webhook/sir', [ExtrasController::class, 'rotateSecret'])->middleware('throttle:10,1')->name('extras.api.webhook.rotate');
+        Route::post('ekstra-hizmetler/api/webhook/test', [ExtrasController::class, 'testWebhook'])->middleware('throttle:5,1')->name('extras.api.webhook.test');
+        Route::delete('ekstra-hizmetler/api/webhook', [ExtrasController::class, 'deleteWebhook'])->name('extras.api.webhook.delete');
 
         Route::get('yil-ozeti/{year?}', [YearInReviewController::class, 'show'])->whereNumber('year')->name('wrapped.show');
         Route::get('yil-ozeti/{year}/gorsel.png', [YearInReviewController::class, 'image'])->whereNumber('year')->middleware('throttle:20,1')->name('wrapped.image');

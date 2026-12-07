@@ -100,7 +100,38 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public function subscriptions(): HasMany
     {
-        return $this->hasMany(Subscription::class)->latest('id');
+        return $this->hasMany(Subscription::class)->where('kind', Subscription::KIND_PLAN)->latest('id');
+    }
+
+    /**
+     * API eklentisi abonelikleri (dağıtım planından ayrı).
+     *
+     * @return HasMany<Subscription, $this>
+     */
+    public function apiSubscriptions(): HasMany
+    {
+        return $this->hasMany(Subscription::class)->where('kind', Subscription::KIND_API)->latest('id');
+    }
+
+    /**
+     * @return HasMany<ApiKey, $this>
+     */
+    public function apiKeys(): HasMany
+    {
+        return $this->hasMany(ApiKey::class)->latest('id');
+    }
+
+    /**
+     * @return HasOne<ApiWebhook, $this>
+     */
+    public function apiWebhook(): HasOne
+    {
+        return $this->hasOne(ApiWebhook::class);
+    }
+
+    public function hasApiAccess(): bool
+    {
+        return $this->apiSubscriptions()->getQuery()->reorder()->active()->exists();
     }
 
     /**

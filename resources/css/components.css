@@ -823,3 +823,12 @@
 .hm-wrap__bar span { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
 .hm-wrap__share { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-5); }
 .hm-wrap__share img { width: 270px; height: auto; border-radius: var(--radius-m); border: 1px solid var(--line); }
+.hm-code--secret { padding: var(--space-1) var(--space-2); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-s); word-break: break-all; user-select: all; }
+
+/* API belgeleri */
+.hm-prose--docs { max-width: 920px; }
+.hm-prose--docs pre { margin: 0; padding: var(--space-4); overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-m); font: 400 13px/1.6 var(--font-mono); }
+.hm-prose--docs pre code { font-size: inherit; }
+.hm-prose--docs :not(pre) > code { padding: 1px var(--space-1); background: var(--surface); border-radius: var(--radius-s); }
+.hm-prose--docs h3 code { font-size: 0.95em; }
+.hm-prose--docs table { display: block; overflow-x: auto; }

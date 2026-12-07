@@ -12,6 +12,7 @@
         ['route' => 'panel.releases.index', 'active' => 'panel.releases.*', 'icon' => 'disc-3', 'label' => __('panel.nav.releases')],
         ['route' => 'panel.artists', 'icon' => 'mic-vocal', 'label' => __('panel.nav.artists')],
         ['route' => 'panel.studio.index', 'active' => 'panel.studio.*', 'icon' => 'sliders-horizontal', 'label' => __('panel.nav.studio')],
+        ['route' => 'panel.extras.index', 'active' => 'panel.extras.*', 'icon' => 'blocks', 'label' => __('panel.nav.extras')],
         ['route' => 'panel.earnings.index', 'active' => 'panel.earnings.*', 'icon' => 'wallet', 'label' => __('finance.nav.earnings')],
         ['route' => 'panel.wrapped.show', 'active' => 'panel.wrapped.*', 'icon' => 'sparkles', 'label' => __('panel.nav.wrapped')],
         ['route' => 'panel.splits.index', 'active' => 'panel.splits.*', 'icon' => 'split', 'label' => __('panel.nav.splits')],

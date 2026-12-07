@@ -6,8 +6,11 @@ use App\Enums\SubscriptionStatus;
 use App\Events\PlanBecameActive;
 use App\Models\Plan;
 use App\Models\Subscription;
+use App\Models\User;
+use App\Notifications\ApiAccessChanged;
 use App\Notifications\SubscriptionActivated;
 use App\Notifications\SubscriptionEnded;
+use App\Support\Settings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -17,7 +20,10 @@ use Illuminate\Support\Facades\Log;
  */
 class SubscriptionSync
 {
-    public function __construct(private readonly PlanHistoryRecorder $history) {}
+    public function __construct(
+        private readonly PlanHistoryRecorder $history,
+        private readonly Settings $settings,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $data
@@ -44,9 +50,12 @@ class SubscriptionSync
             }
 
             $wasActive = $subscription->exists && $subscription->isActive();
-            $plan = Plan::query()->where('polar_product_id', (string) ($data['product_id'] ?? ''))->first();
+            $apiProduct = trim((string) $this->settings->get('api_polar_product_id'));
+            $isApi = $subscription->kind === Subscription::KIND_API
+                || ($apiProduct !== '' && (string) ($data['product_id'] ?? '') === $apiProduct);
+            $plan = $isApi ? null : Plan::query()->where('polar_product_id', (string) ($data['product_id'] ?? ''))->first();
 
-            if ($plan === null) {
+            if ($plan === null && ! $isApi) {
                 Log::warning('Polar ürünü hiçbir plana bağlı değil.', ['product_id' => $data['product_id'] ?? null]);
             }
 
@@ -55,6 +64,7 @@ class SubscriptionSync
             $subscription->user()->associate($user);
             $subscription->fill([
                 'plan_id' => $plan?->id ?? $subscription->plan_id,
+                'kind' => $isApi ? Subscription::KIND_API : Subscription::KIND_PLAN,
                 'provider_customer_id' => $data['customer_id'] ?? $subscription->provider_customer_id,
                 'status' => SubscriptionStatus::tryFrom((string) ($data['status'] ?? '')) ?? $subscription->status ?? SubscriptionStatus::Incomplete,
                 'amount' => isset($data['amount']) ? PolarPayload::money($data['amount']) : $subscription->amount,
@@ -77,6 +87,13 @@ class SubscriptionSync
             $subscription->setRelation('plan', $plan ?? $subscription->plan);
 
             $isActive = $subscription->isActive();
+
+            if ($isApi) {
+                $this->afterApiChange($user, $subscription, $wasActive, $isActive);
+
+                return $subscription;
+            }
+
             $change = $this->history->sync($user);
 
             DB::afterCommit(function () use ($user, $subscription, $wasActive, $isActive, $change): void {
@@ -94,6 +111,26 @@ class SubscriptionSync
             });
 
             return $subscription;
+        });
+    }
+
+    /**
+     * API eklentisi: açılınca bloke kazanç serbest kalır (API ile yükleyen için plan
+     * şartı yok); kapanınca kullanıcı bilgilendirilir. Anahtarlar abonelik bitince
+     * kendiliğinden çalışmaz, silinmez.
+     */
+    private function afterApiChange(User $user, Subscription $subscription, bool $wasActive, bool $isActive): void
+    {
+        DB::afterCommit(function () use ($user, $subscription, $wasActive, $isActive): void {
+            if (! $wasActive && $isActive) {
+                $user->notify(new ApiAccessChanged(true));
+                event(new PlanBecameActive($user, $subscription));
+            }
+
+            if ($wasActive && ! $isActive && $subscription->expiry_notified_at === null && ! $user->hasApiAccess()) {
+                $subscription->forceFill(['expiry_notified_at' => now()])->saveQuietly();
+                $user->notify(new ApiAccessChanged(false));
+            }
         });
     }
 }

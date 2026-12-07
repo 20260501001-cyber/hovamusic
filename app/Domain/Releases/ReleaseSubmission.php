@@ -26,14 +26,15 @@ class ReleaseSubmission
 
     /**
      * @param  array<string, mixed>  $declarations  hova.consents.release anahtarlarıyla
+     * @param  bool  $viaApi  API eklentisiyle gönderim: dağıtım planı şartı aranmaz
      *
      * @throws SubmissionFailed
      */
-    public function submit(Release $release, User $user, array $declarations): Release
+    public function submit(Release $release, User $user, array $declarations, bool $viaApi = false): Release
     {
-        $gate = $this->plans->canSubmitRelease($user, $release);
+        $gate = $viaApi && $user->hasApiAccess() ? null : $this->plans->canSubmitRelease($user, $release);
 
-        if (! $gate->allowed) {
+        if ($gate !== null && ! $gate->allowed) {
             throw new SubmissionFailed(['plan' => [(string) $gate->reason]]);
         }
 
