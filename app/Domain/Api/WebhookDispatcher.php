@@ -24,7 +24,7 @@ class WebhookDispatcher
      */
     public function dispatch(User $user, string $event, array $data): ?ApiWebhookDelivery
     {
-        $webhook = $user->apiWebhook;
+        $webhook = $user->apiWebhook()->first();
 
         if ($webhook === null || ! $webhook->is_active || ! $user->hasApiAccess()) {
             return null;

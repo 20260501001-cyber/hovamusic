@@ -43,7 +43,7 @@ class ExtrasController extends Controller
             'portalAvailable' => $user->polarCustomer()->exists(),
             'keys' => $user->apiKeys()->whereNull('revoked_at')->get(),
             'newKey' => session('api_new_key'),
-            'webhook' => $user->apiWebhook,
+            'webhook' => $user->apiWebhook()->first(),
             'newSecret' => session('api_new_secret'),
             'deliveries' => ApiWebhookDelivery::query()->where('user_id', $user->id)->latest('id')->limit(15)->get(),
             'baseUrl' => url('/api/v1'),
@@ -103,7 +103,7 @@ class ExtrasController extends Controller
         }
 
         $user = $request->user();
-        $webhook = $user->apiWebhook ?? new ApiWebhook;
+        $webhook = $user->apiWebhook()->first() ?? new ApiWebhook;
         $isNew = ! $webhook->exists;
 
         $webhook->user()->associate($user);
@@ -122,7 +122,7 @@ class ExtrasController extends Controller
 
     public function rotateSecret(Request $request): RedirectResponse
     {
-        $webhook = $request->user()->apiWebhook;
+        $webhook = $request->user()->apiWebhook()->first();
         abort_if($webhook === null, 404);
 
         $secret = 'whsec_'.Str::random(40);
@@ -133,14 +133,14 @@ class ExtrasController extends Controller
 
     public function deleteWebhook(Request $request): RedirectResponse
     {
-        $request->user()->apiWebhook?->delete();
+        $request->user()->apiWebhook()->delete();
 
         return back()->with('flash', __('api.webhook.deleted'));
     }
 
     public function testWebhook(Request $request, WebhookDispatcher $webhooks): RedirectResponse
     {
-        abort_if($request->user()->apiWebhook === null, 404);
+        abort_if(! $request->user()->apiWebhook()->exists(), 404);
 
         $webhooks->dispatch($request->user(), 'ping', ['message' => 'Hova Music webhook testi']);
 

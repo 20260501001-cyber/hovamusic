@@ -51,14 +51,14 @@ class EarningsController extends Controller
 
         $group = $request->string('group_by', 'month')->toString();
         $column = match ($group) {
-            'release' => 'stream_stats.release_id',
-            'track' => 'stream_stats.track_id',
-            default => 'stream_stats.'.$group,
+            'release' => 'release_id',
+            'track' => 'track_id',
+            default => $group,
         };
 
         $rows = StreamStat::query()
-            ->where('stream_stats.user_id', $request->user()->id)
-            ->whereBetween('stream_stats.month', [$from->toDateString(), $to->endOfMonth()->toDateString()])
+            ->where('user_id', $request->user()->id)
+            ->whereBetween('month', [$from->toDateString(), $to->endOfMonth()->toDateString()])
             ->when($request->filled('release'), fn ($query) => $query->whereHas('release', fn ($q) => $q->where('ulid', $request->string('release')->toString())))
             ->groupBy($column)
             ->selectRaw($column.' as grp, SUM(quantity) as streams, SUM(revenue_usd) as revenue')

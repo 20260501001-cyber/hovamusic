@@ -291,7 +291,7 @@ class ReleaseEditor
      */
     private function featuringEntries(array $entries): array
     {
-        return collect($entries)->filter('is_array')->map(fn (array $entry): array => isset($entry['artist'])
+        return collect($entries)->filter(fn (mixed $entry): bool => is_array($entry))->map(fn (array $entry): array => isset($entry['artist'])
             ? ['kind' => ArtistCredits::KIND_PROFILE, 'artist' => (string) $entry['artist']]
             : ['kind' => ArtistCredits::KIND_GUEST, 'name' => (string) ($entry['name'] ?? ''), 'spotify' => (string) ($entry['spotify'] ?? ''), 'apple' => (string) ($entry['apple'] ?? '')]
         )->values()->all();
