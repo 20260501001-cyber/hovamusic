@@ -6,6 +6,7 @@ return [
         'dashboard' => 'Genel bakış',
         'releases' => 'Yayınlarım',
         'studio' => 'Stüdyo',
+        'extras' => 'Ekstra hizmetler',
         'splits' => 'Gelir paylaşımı',
         'wrapped' => 'Yıl özeti',
         'artists' => 'Sanatçılar',

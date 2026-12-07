@@ -26,6 +26,7 @@ class CheckSubscriptions extends Command
         $ended = 0;
 
         Subscription::query()
+            ->where('kind', Subscription::KIND_PLAN)
             ->with(['plan', 'user'])
             ->whereIn('status', [SubscriptionStatus::Active->value, SubscriptionStatus::Trialing->value])
             ->whereNull('renewal_reminded_at')
@@ -44,6 +45,7 @@ class CheckSubscriptions extends Command
             });
 
         Subscription::query()
+            ->where('kind', Subscription::KIND_PLAN)
             ->with(['plan', 'user'])
             ->whereNull('expiry_notified_at')
             ->whereNotNull('current_period_end')

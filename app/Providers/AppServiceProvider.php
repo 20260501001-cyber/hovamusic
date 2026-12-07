@@ -122,6 +122,10 @@ class AppServiceProvider extends ServiceProvider
         ));
 
         // Ses yüklemesi 4 MB'lık parçalarla yapılır; 1 GB'lık dosya yaklaşık 256 istek.
+        // API: anahtar başına dakikada 120 istek; parça yüklemesi ayrı ve daha geniş.
+        RateLimiter::for('api', fn (Request $request): Limit => Limit::perMinute(120)->by('api:'.($request->attributes->get('api_key')?->id ?? $request->ip())));
+        RateLimiter::for('api-uploads', fn (Request $request): Limit => Limit::perMinute(600)->by('api-up:'.($request->attributes->get('api_key')?->id ?? $request->ip())));
+
         RateLimiter::for('uploads', fn (Request $request): Limit => Limit::perMinute(600)->by((string) ($request->user()?->id ?: $request->ip())));
 
         Password::defaults(function () {

@@ -24,7 +24,7 @@ use UnitEnum;
  */
 class ManageSettings extends Page
 {
-    private const STUDIO_KEYS = ['studio_ai_master_product_id', 'studio_ai_master_price', 'studio_ai_mix_product_id', 'studio_ai_mix_price'];
+    private const STUDIO_KEYS = ['studio_ai_master_product_id', 'studio_ai_master_price', 'studio_ai_mix_product_id', 'studio_ai_mix_price', 'api_polar_product_id', 'api_price'];
 
     protected static string|BackedEnum|null $navigationIcon = 'lucide-sliders-horizontal';
 
@@ -122,6 +122,13 @@ class ManageSettings extends Page
                         TextInput::make('studio_ai_master_price')->label('Yapay zekâ mastering: fiyat metni')->placeholder('4,99 $')->maxLength(20),
                         TextInput::make('studio_ai_mix_product_id')->label('Yapay zekâ mix: Polar ürün kimliği')->maxLength(64)->regex('/^[A-Za-z0-9\-]*$/'),
                         TextInput::make('studio_ai_mix_price')->label('Yapay zekâ mix: fiyat metni')->placeholder('14,99 $')->maxLength(20),
+                    ])
+                    ->columns(2),
+                Section::make('API eklentisi')
+                    ->description('Kullanıcıların kendi sitelerinden API ile yayın yüklemesi için aylık abonelik. Polar\'da aylık yinelenen bir ürün oluştur ve kimliğini buraya gir; boşsa API satışa kapalıdır. Fiyat metni panelde gösterilir ve Polar\'daki fiyatla aynı olmalı.')
+                    ->schema([
+                        TextInput::make('api_polar_product_id')->label('API: Polar ürün kimliği')->maxLength(64)->regex('/^[A-Za-z0-9\-]*$/'),
+                        TextInput::make('api_price')->label('API: fiyat metni')->placeholder('29 $ / ay')->maxLength(30),
                     ])
                     ->columns(2),
             ]);

@@ -80,7 +80,8 @@ class ReportApproval
 
                 $user = User::withTrashed()->findOrFail($userId);
                 $this->ledger->lock($user);
-                $bucket = $user->activeSubscription() !== null ? LedgerBucket::Available : LedgerBucket::Blocked;
+                // API eklentisi de kazancı kullanılabilir kılar (API ile yükleyen için plan şartı yok).
+                $bucket = $user->activeSubscription() !== null || $user->hasApiAccess() ? LedgerBucket::Available : LedgerBucket::Blocked;
 
                 $this->ledger->post($user, $bucket, LedgerEntryType::Earning, $amount, $import,
                     __('finance.ledger.earning', ['periods' => implode(', ', $import->periods ?? [])]), actor: $admin);

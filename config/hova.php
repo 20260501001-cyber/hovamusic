@@ -51,6 +51,10 @@ return [
         'studio_ai_master_price' => '',
         'studio_ai_mix_product_id' => '',
         'studio_ai_mix_price' => '',
+        // API eklentisi: Polar'da aylık abonelik ürünü ve panelde gösterilen fiyat metni.
+        // Ürün kimliği boşsa API satışa kapalıdır.
+        'api_polar_product_id' => '',
+        'api_price' => '',
         // Google Search Console doğrulama kodu (meta etiketi içeriği).
         'google_site_verification' => '',
         // İletişim formu mesajlarının gönderileceği adres; boşsa MAIL_FROM_ADDRESS.

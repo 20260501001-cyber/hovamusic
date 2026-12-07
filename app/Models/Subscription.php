@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * oluşur ve güncellenir; ödeme sonrası geri yönlendirme bir şey değiştirmez.
  */
 #[Fillable([
-    'plan_id', 'provider', 'provider_id', 'provider_customer_id', 'status', 'amount', 'currency', 'started_at',
+    'plan_id', 'kind', 'provider', 'provider_id', 'provider_customer_id', 'status', 'amount', 'currency', 'started_at',
     'current_period_start', 'current_period_end', 'cancel_at_period_end', 'canceled_at', 'ended_at', 'provider_updated_at',
 ])]
 class Subscription extends Model
@@ -29,6 +29,10 @@ class Subscription extends Model
      * @var list<SubscriptionStatus>
      */
     public const GRACE_STATUSES = [SubscriptionStatus::PastDue, SubscriptionStatus::Canceled];
+
+    public const KIND_PLAN = 'plan';
+
+    public const KIND_API = 'api';
 
     protected function casts(): array
     {
