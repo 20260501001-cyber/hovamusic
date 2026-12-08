@@ -48,8 +48,8 @@
                     </div>
                     <div class="hm-kv">
                         <dt>{{ __('plans.index.revenue_share') }}</dt>
-                        @if (auth()->user()->revenue_share_pct !== null)
-                            <dd>%{{ Format::decimal((float) auth()->user()->revenue_share_pct, 2) }} <span class="hm-muted text-sm">{{ __('plans.index.custom_share') }}</span></dd>
+                        @if ($customShare !== null)
+                            <dd>%{{ Format::decimal((float) $customShare, 2) }} <span class="hm-muted text-sm">{{ __('plans.index.custom_share') }}</span></dd>
                         @else
                             <dd>%{{ Format::decimal((float) $plan?->revenue_share_pct, 2) }}</dd>
                         @endif
