@@ -102,9 +102,9 @@ it('shows what is left to the platform after the distributor and user shares', f
         ['month' => '2026-08', 'gross' => '15.00', 'distributor' => '1.50', 'users' => '7.20', 'unmatched' => '4.50', 'platform' => '1.80'],
     ]);
 
-    $this->actingAs($this->admin, 'admin')->get(PlatformEarningsPage::getUrl())
+    $this->actingAs(Admin::factory()->withRole(AdminRole::Finance)->withMfa()->create(), 'admin')->get(PlatformEarningsPage::getUrl())
         ->assertOk()->assertSee('Platforma kalan')->assertSee('Ağustos 2026');
 
-    $this->actingAs(Admin::factory()->withRole(AdminRole::ReviewEditor)->create(), 'admin')
+    $this->actingAs(Admin::factory()->withRole(AdminRole::ReviewEditor)->withMfa()->create(), 'admin')
         ->get(PlatformEarningsPage::getUrl())->assertForbidden();
 });
