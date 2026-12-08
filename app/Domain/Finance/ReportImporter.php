@@ -8,6 +8,7 @@ use App\Models\Admin;
 use App\Models\ReportImport;
 use App\Models\ReportLine;
 use App\Models\ReportMapping;
+use Generator;
 use Illuminate\Http\File;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -94,24 +95,30 @@ class ReportImporter
     public function process(ReportImport $import): void
     {
         $import->forceFill(['status' => ReportImportStatus::Processing, 'error' => null])->save();
-        $mapping = $import->mapping ?? ReportMapping::query()->where('is_default', true)->firstOrFail();
-        $parser = new ReportValueParser($mapping->decimal_separator);
         $path = Storage::disk(self::DISK)->path($import->file_path);
         $extension = pathinfo($import->file_path, PATHINFO_EXTENSION);
-        $fallbackCurrency = $import->currency ?? $mapping->default_currency;
 
         try {
+            [$mapping, $rows] = $this->open($path, $extension, $import->mapping ?? ReportMapping::query()->where('is_default', true)->firstOrFail());
+
+            if ($mapping->id !== $import->report_mapping_id) {
+                $import->forceFill(['report_mapping_id' => $mapping->id])->save();
+            }
+
+            $parser = new ReportValueParser($mapping->decimal_separator);
+            $fallbackCurrency = $import->currency ?? $mapping->default_currency;
             $import->lines()->delete();
             $batch = [];
             $count = 0;
+            $occurrences = [];
 
-            foreach (app(ReportReader::class)->rows($path, $extension, $mapping) as $row) {
+            foreach ($rows as $row) {
                 $values = $row['values'];
                 $amount = $parser->amount($values['net_amount'] ?? null);
                 $month = $parser->month($values['sales_month'] ?? null);
                 $currency = strtoupper((string) ($parser->text($values['currency'] ?? null, 3) ?? $fallbackCurrency ?? ''));
 
-                $batch[] = [
+                $line = [
                     'report_import_id' => $import->id,
                     'row_number' => $row['row'],
                     'sales_month' => $month?->toDateString(),
@@ -129,6 +136,10 @@ class ReportImporter
                     'raw' => json_encode($row['raw'], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE),
                     'match_status' => 'unmatched',
                 ];
+                $base = LineFingerprint::base($line);
+                $occurrences[$base] = ($occurrences[$base] ?? 0) + 1;
+                $line['fingerprint'] = LineFingerprint::make($base, $occurrences[$base]);
+                $batch[] = $line;
                 $count++;
 
                 if (count($batch) >= self::CHUNK) {
@@ -150,6 +161,35 @@ class ReportImporter
         } catch (ReportUnreadable $e) {
             $import->forceFill(['status' => ReportImportStatus::Failed, 'error' => $e->getMessage()])->save();
         }
+    }
+
+    /**
+     * Dosyayı seçilen eşleştirmeyle açar; başlıklar uymazsa diğer kayıtlı eşleştirmeleri
+     * dener (ör. Believe'in İngilizce ve Türkçe rapor biçimleri).
+     *
+     * @return array{0: ReportMapping, 1: Generator<int, array{row: int, values: array<string, mixed>, raw: array<string, mixed>}>}
+     *
+     * @throws ReportUnreadable
+     */
+    private function open(string $path, string $extension, ReportMapping $preferred): array
+    {
+        $error = null;
+        $mappings = collect([$preferred])->merge(ReportMapping::query()->whereKeyNot($preferred->id)->orderByDesc('is_default')->orderBy('id')->get());
+
+        foreach ($mappings as $mapping) {
+            $rows = app(ReportReader::class)->rows($path, $extension, $mapping);
+
+            try {
+                // Başlık satırı ilk adımda okunur; sütunlar uymazsa burada hata verir.
+                $rows->current();
+
+                return [$mapping, $rows];
+            } catch (ReportUnreadable $e) {
+                $error ??= $e;
+            }
+        }
+
+        throw $error ?? new ReportUnreadable(__('finance.import.errors.empty'));
     }
 
     /**

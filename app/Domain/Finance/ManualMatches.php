@@ -12,12 +12,12 @@ use App\Models\Track;
 
 /**
  * Admin'in eşleşmeyen rapor satırını bir yayına ya da parçaya bağlaması. Kural
- * (ISRC, UPC ya da "sanatçı | parça adı" anahtarı) saklanır ve sonraki raporlarda
+ * (ISRC, UPC, "sanatçı | parça adı" ya da albüm adı anahtarı) saklanır ve sonraki raporlarda
  * da uygulanır; rapor yeniden hesaplanır.
  */
 class ManualMatches
 {
-    public const KEY_TYPES = ['isrc', 'upc', 'title'];
+    public const KEY_TYPES = ['isrc', 'upc', 'title', 'release'];
 
     /**
      * @return array<string, string> anahtar türü => anahtar
@@ -28,6 +28,7 @@ class ManualMatches
             'isrc' => $line->isrc,
             'upc' => $line->upc,
             'title' => ReportCalculator::titleKey($line->artist_name, $line->track_title),
+            'release' => ReportCalculator::releaseKey($line->release_title),
         ], fn (?string $key): bool => filled($key));
     }
 
