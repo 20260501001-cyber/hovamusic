@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\ReportImports;
 
+use App\Domain\Finance\PlatformEarnings;
 use App\Enums\ReportImportStatus;
 use App\Filament\Resources\ReportImports\Pages\ListReportImports;
 use App\Filament\Resources\ReportImports\Pages\ViewReportImport;
@@ -79,6 +80,9 @@ class ReportImportResource extends Resource
                     TextEntry::make('users_usd')->label('Kullanıcı payları (USD)')
                         ->state(fn (ReportImport $record): string => Format::money($record->totals['users_usd'] ?? '0'))
                         ->helperText(fn (ReportImport $record): string => ($record->totals['users'] ?? 0).' kullanıcı'),
+                    TextEntry::make('platform_usd')->label('Platforma kalan (USD)')
+                        ->state(fn (ReportImport $record): string => Format::money(app(PlatformEarnings::class)->forImport($record)['platform']))
+                        ->helperText('Ana dağıtıcı ve kullanıcı payları düştükten sonra'),
                     TextEntry::make('unmatched_usd')->label('Eşleşmeyen tutar (USD)')
                         ->state(fn (ReportImport $record): string => Format::money($record->totals['unmatched_usd'] ?? '0')),
                     TextEntry::make('quantity')->label('Toplam adet')
