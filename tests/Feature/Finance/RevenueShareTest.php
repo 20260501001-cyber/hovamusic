@@ -1,11 +1,13 @@
 <?php
 
 use App\Domain\Finance\Ledger;
+use App\Domain\Finance\PlatformEarnings;
 use App\Domain\Finance\ReportApproval;
 use App\Domain\Finance\ReportImporter;
 use App\Domain\Finance\ShareResolver;
 use App\Enums\AdminRole;
 use App\Enums\LedgerBucket;
+use App\Filament\Pages\PlatformEarningsPage;
 use App\Models\Admin;
 use App\Models\PlanHistory;
 use App\Models\Release;
@@ -78,4 +80,31 @@ it('applies a lowered plan share to current subscribers', function () {
     PlanHistory::query()->where('plan_id', $history->plan_id)->whereNull('ends_at')->update(['revenue_share_pct' => $history->plan->revenue_share_pct]);
 
     expect(app(ShareResolver::class)->shareFor($this->artist->id, now()))->toBe('70.00');
+});
+
+it('shows what is left to the platform after the distributor and user shares', function () {
+    app(Settings::class)->put(['distributor_cut_pct' => '10']);
+    $path = believeCsv([
+        ['month' => '2026-08', 'isrc' => 'TRABC2600009', 'net' => '10.00', 'currency' => 'USD'],
+        ['month' => '2026-08', 'isrc' => 'XXXXX0000001', 'net' => '5.00', 'currency' => 'USD'],
+    ]);
+    $import = app(ReportImporter::class)
+        ->upload($path, 'rapor.csv', ReportMapping::query()->where('is_default', true)->firstOrFail(), null, $this->admin)
+        ->refresh();
+
+    expect(app(PlatformEarnings::class)->forImport($import))->toBe([
+        'gross' => '15.00', 'distributor' => '1.50', 'users' => '7.20', 'unmatched' => '4.50', 'platform' => '1.80',
+    ])->and(app(PlatformEarnings::class)->monthly())->toBe([]);
+
+    app(ReportApproval::class)->approve($import, $this->admin);
+
+    expect(app(PlatformEarnings::class)->monthly(2026))->toBe([
+        ['month' => '2026-08', 'gross' => '15.00', 'distributor' => '1.50', 'users' => '7.20', 'unmatched' => '4.50', 'platform' => '1.80'],
+    ]);
+
+    $this->actingAs(Admin::factory()->withRole(AdminRole::Finance)->withMfa()->create(), 'admin')->get(PlatformEarningsPage::getUrl())
+        ->assertOk()->assertSee('Platforma kalan')->assertSee('Ağustos 2026');
+
+    $this->actingAs(Admin::factory()->withRole(AdminRole::ReviewEditor)->withMfa()->create(), 'admin')
+        ->get(PlatformEarningsPage::getUrl())->assertForbidden();
 });
