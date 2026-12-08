@@ -23,8 +23,10 @@ use Illuminate\Support\Str;
  *
  * Eşleştirme sırası: ISRC (parça), UPC (yayın), admin'in elle yaptığı eşleştirmeler
  * (ISRC, UPC, "sanatçı | parça adı" ya da albüm adı anahtarıyla), son olarak albüm
- * adının dağıtılmış tek bir yayınla birebir eşleşmesi. Kullanıcı payı = net gelir ×
- * USD kuru × satış ayının son günü geçerli planın gelir payı.
+ * adının dağıtılmış tek bir yayınla birebir eşleşmesi.
+ *
+ * Kullanıcı payı = net gelir × USD kuru × (100 − ana dağıtıcı payı) % × kullanıcının
+ * gelir payı % (özel anlaşma ya da satış ayındaki plan).
  */
 class ReportCalculator
 {
@@ -55,9 +57,10 @@ class ReportCalculator
         $missingRates = [];
         $noPlan = [];
         $missingMonth = 0;
+        $kept = BigDecimal::of(100)->minus((string) ($import->distributor_cut_pct ?? '0'));
 
-        ReportLine::query()->where('report_import_id', $import->id)->where('match_status', '!=', 'duplicate')->orderBy('id')->chunkById(self::CHUNK, function ($lines) use (&$missingRates, &$noPlan, &$missingMonth): void {
-            DB::transaction(function () use ($lines, &$missingRates, &$noPlan, &$missingMonth): void {
+        ReportLine::query()->where('report_import_id', $import->id)->where('match_status', '!=', 'duplicate')->orderBy('id')->chunkById(self::CHUNK, function ($lines) use (&$missingRates, &$noPlan, &$missingMonth, $kept): void {
+            DB::transaction(function () use ($lines, &$missingRates, &$noPlan, &$missingMonth, $kept): void {
                 foreach ($lines as $line) {
                     /** @var ReportLine $line */
                     $match = $this->match($line);
@@ -85,7 +88,7 @@ class ReportCalculator
                         }
 
                         $userAmount = $amountUsd !== null
-                            ? Money::line($amountUsd->multipliedBy(BigDecimal::of($share ?? '0'))->dividedBy(100, Money::LINE_SCALE, RoundingMode::HalfUp))
+                            ? Money::line($amountUsd->multipliedBy($kept)->multipliedBy(BigDecimal::of($share ?? '0'))->dividedBy(10000, Money::LINE_SCALE, RoundingMode::HalfUp))
                             : null;
                     }
 
@@ -216,6 +219,8 @@ class ReportCalculator
                 'matched_usd' => $this->sum(clone $matched, 'amount_usd'),
                 'unmatched_usd' => $this->sum(clone $unmatched, 'amount_usd'),
                 'users_usd' => $this->sum(clone $matched, 'user_amount_usd'),
+                'distributor_cut_pct' => (string) $import->distributor_cut_pct,
+                'distributor_usd' => (string) Money::of($this->sum(clone $lines, 'amount_usd'))->multipliedBy((string) $import->distributor_cut_pct)->dividedBy(100, 6, RoundingMode::HalfUp),
                 'users' => (clone $matched)->distinct()->count('user_id'),
                 'quantity' => (int) (clone $lines)->sum('quantity'),
                 'duplicates' => $duplicates,

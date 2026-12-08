@@ -73,6 +73,9 @@ class ReportImportResource extends Resource
                             ->implode(' · ') ?: '—'),
                     TextEntry::make('amount_usd')->label('Toplam (USD)')
                         ->state(fn (ReportImport $record): string => Format::money($record->totals['amount_usd'] ?? '0')),
+                    TextEntry::make('distributor_usd')->label('Ana dağıtıcı payı (USD)')
+                        ->state(fn (ReportImport $record): string => Format::money($record->totals['distributor_usd'] ?? '0'))
+                        ->helperText(fn (ReportImport $record): string => '%'.rtrim(rtrim((string) $record->distributor_cut_pct, '0'), '.')),
                     TextEntry::make('users_usd')->label('Kullanıcı payları (USD)')
                         ->state(fn (ReportImport $record): string => Format::money($record->totals['users_usd'] ?? '0'))
                         ->helperText(fn (ReportImport $record): string => ($record->totals['users'] ?? 0).' kullanıcı'),

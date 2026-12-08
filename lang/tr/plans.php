@@ -57,6 +57,7 @@ return [
         'artists' => 'Sanatçı',
         'unlimited' => 'Sınırsız',
         'used_of' => ':used / :limit',
+        'custom_share' => '(sana özel oran)',
         'revenue_share' => 'Gelir payın',
         'manage' => 'Aboneliği yönet',
         'manage_help' => 'Kart bilgisi, plan değişikliği, iptal ve faturalar Polar müşteri portalında.',

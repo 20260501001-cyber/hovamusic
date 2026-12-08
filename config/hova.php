@@ -44,6 +44,8 @@ return [
         // Muhasebe görüşü alınana kadar 0. Anlaşma oranı, çifte vergilendirmeyi önleme
         // anlaşmasından yararlandığını beyan edenlere uygulanır (Türkiye için %10).
         'withholding_rate_pct' => '0',
+        // Ana dağıtıcının (Believe) raporlanan gelirden aldığı pay (%); kullanıcı payından önce düşülür.
+        'distributor_cut_pct' => '0',
         'withholding_treaty_rate_pct' => '0',
         // Stüdyo: yapay zekâ mastering/mix için Polar tek seferlik ürün kimlikleri ve
         // panelde gösterilen fiyat metni. Ürün kimliği boşsa hizmet kapalıdır.

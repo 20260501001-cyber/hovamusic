@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Users;
 
+use App\Domain\Finance\ShareResolver;
 use App\Domain\Plans\PlanGate;
 use App\Enums\AccountType;
 use App\Enums\UserStatus;
@@ -77,6 +78,10 @@ class UserResource extends Resource
                     TextEntry::make('period_end')->label('Dönem sonu')
                         ->state(fn (User $record) => $record->activeSubscription()?->current_period_end)
                         ->dateTime('d.m.Y H:i')->timezone($tz)->placeholder('—'),
+                    TextEntry::make('revenue_share')->label('Gelir payı')
+                        ->state(fn (User $record): string => $record->revenue_share_pct !== null
+                            ? '%'.$record->revenue_share_pct.' (özel anlaşma)'
+                            : (($pct = app(ShareResolver::class)->shareFor($record->id, now())) !== null ? '%'.$pct.' (plan)' : '—')),
                     TextEntry::make('usage')->label('Bu dönem kullanım')
                         ->state(function (User $record): string {
                             $usage = app(PlanGate::class)->usage($record);

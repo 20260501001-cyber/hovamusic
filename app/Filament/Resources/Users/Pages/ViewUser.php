@@ -8,8 +8,12 @@ use App\Enums\UserStatus;
 use App\Filament\Resources\Releases\Actions\ReleaseActions;
 use App\Filament\Resources\Users\UserResource;
 use App\Models\User;
+use App\Support\Audit\AuditLogger;
+use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 
@@ -42,6 +46,26 @@ class ViewUser extends ViewRecord
                     app(Impersonation::class)->start(ReleaseActions::admin(), $this->record, $data['reason'], request());
 
                     $this->redirect(route('panel.dashboard'));
+                }),
+            Action::make('revenueShare')
+                ->label('Gelir payı')
+                ->icon('lucide-percent')
+                ->color('gray')
+                ->visible(fn (): bool => auth('admin')->user()?->canManageFinance() ?? false)
+                ->modalDescription('Özel anlaşma oranı girersen bu kullanıcıya plan oranı yerine bu oran uygulanır (önizlemedeki ve sonraki raporlarda). Boş bırakırsan plan oranına döner. Onaylanmış raporlar değişmez.')
+                ->fillForm(fn (): array => ['revenue_share_pct' => $this->record->revenue_share_pct !== null ? (string) $this->record->revenue_share_pct : null])
+                ->schema([
+                    TextInput::make('revenue_share_pct')->label('Özel gelir payı')->suffix('%')
+                        ->helperText('Ana dağıtıcı payı düşüldükten sonra kalan tutarın yüzdesi.')
+                        ->numeric()->minValue(0)->maxValue(100)->step('0.01'),
+                ])
+                ->action(function (array $data): void {
+                    $before = $this->record->revenue_share_pct !== null ? (string) $this->record->revenue_share_pct : null;
+                    $value = filled($data['revenue_share_pct'] ?? null) ? (string) BigDecimal::of((string) $data['revenue_share_pct'])->toScale(2, RoundingMode::HalfUp) : null;
+                    $this->record->forceFill(['revenue_share_pct' => $value])->save();
+                    app(AuditLogger::class)->record('user.revenue_share_changed', $this->record, ['revenue_share_pct' => ['old' => $before, 'new' => $value]]);
+                    Notification::make()->success()->title($value === null ? 'Plan oranına dönüldü.' : 'Özel gelir payı kaydedildi: %'.$value)
+                        ->body('Önizlemedeki raporları "Yeniden hesapla" ile güncelle.')->send();
                 }),
             $this->statusAction('suspend', 'Askıya al', 'lucide-pause', 'warning', UserStatus::Suspended),
             $this->statusAction('ban', 'Banla', 'lucide-ban', 'danger', UserStatus::Banned),

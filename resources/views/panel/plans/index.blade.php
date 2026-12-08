@@ -48,7 +48,11 @@
                     </div>
                     <div class="hm-kv">
                         <dt>{{ __('plans.index.revenue_share') }}</dt>
-                        <dd>%{{ Format::decimal((float) $plan?->revenue_share_pct, 2) }}</dd>
+                        @if (auth()->user()->revenue_share_pct !== null)
+                            <dd>%{{ Format::decimal((float) auth()->user()->revenue_share_pct, 2) }} <span class="hm-muted text-sm">{{ __('plans.index.custom_share') }}</span></dd>
+                        @else
+                            <dd>%{{ Format::decimal((float) $plan?->revenue_share_pct, 2) }}</dd>
+                        @endif
                     </div>
                 </dl>
                 @if ($portalAvailable)

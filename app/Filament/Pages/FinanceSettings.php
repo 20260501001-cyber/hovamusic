@@ -36,7 +36,7 @@ class FinanceSettings extends Page
 
     protected static ?int $navigationSort = 90;
 
-    private const KEYS = ['wise_fee_fixed_usd', 'wise_fee_pct', 'withholding_rate_pct', 'withholding_treaty_rate_pct'];
+    private const KEYS = ['wise_fee_fixed_usd', 'wise_fee_pct', 'withholding_rate_pct', 'withholding_treaty_rate_pct', 'distributor_cut_pct'];
 
     /**
      * @var array<string, mixed>|null
@@ -60,6 +60,12 @@ class FinanceSettings extends Page
         return $schema
             ->statePath('data')
             ->components([
+                TextInput::make('distributor_cut_pct')
+                    ->label('Ana dağıtıcı payı (Believe)')
+                    ->suffix('%')
+                    ->helperText('Raporlanan gelirden önce düşülür; kullanıcı payları kalan tutar üzerinden hesaplanır. Ör. %10 girilirse 100 USD gelirin 90 USD\'si üzerinden kullanıcı payı hesaplanır. Yeni yüklenen raporlara uygulanır; önizlemedeki raporda rapor sayfasından değiştirilebilir.')
+                    ->regex('/^\d{1,2}(\.\d{1,2})?$/')
+                    ->required(),
                 TextInput::make('wise_fee_fixed_usd')
                     ->label('Tahmini Wise ücreti: sabit kısım')
                     ->prefix('USD')
