@@ -112,7 +112,9 @@ class ReportImporter
             $count = 0;
             $occurrences = [];
 
-            foreach ($rows as $row) {
+            // Üreteç başlık için başlatıldı; boş dosyada hemen biter, bu yüzden foreach yerine valid().
+            for (; $rows->valid(); $rows->next()) {
+                $row = $rows->current();
                 $values = $row['values'];
                 $amount = $parser->amount($values['net_amount'] ?? null);
                 $month = $parser->month($values['sales_month'] ?? null);
