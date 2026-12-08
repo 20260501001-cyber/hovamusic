@@ -8,6 +8,7 @@ use App\Models\Admin;
 use App\Models\ReportImport;
 use App\Models\ReportLine;
 use App\Models\ReportMapping;
+use App\Support\Settings;
 use Generator;
 use Illuminate\Http\File;
 use Illuminate\Support\Facades\DB;
@@ -30,7 +31,7 @@ class ReportImporter
     /**
      * @throws ReportUnreadable
      */
-    public function upload(string $path, string $originalName, ReportMapping $mapping, ?string $currency, Admin $admin): ReportImport
+    public function upload(string $path, string $originalName, ReportMapping $mapping, ?string $currency, Admin $admin, ?string $cut = null): ReportImport
     {
         $this->assertReadableFile($path, $originalName);
         $hash = hash_file('sha256', $path);
@@ -55,7 +56,12 @@ class ReportImporter
             'currency' => $currency !== null && $currency !== '' ? strtoupper($currency) : null,
             'status' => ReportImportStatus::Uploaded,
         ]);
-        $import->forceFill(['ulid' => $ulid, 'uploaded_by' => $admin->id])->save();
+        $import->forceFill([
+            'ulid' => $ulid,
+            'uploaded_by' => $admin->id,
+            // Yükleme anındaki ana dağıtıcı payı; önizlemede rapora özel değiştirilebilir.
+            'distributor_cut_pct' => $cut ?? ((string) app(Settings::class)->get('distributor_cut_pct') ?: '0'),
+        ])->save();
 
         ProcessReportImport::dispatch($import->id)->onQueue('imports');
 

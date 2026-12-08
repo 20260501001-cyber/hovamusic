@@ -8,13 +8,17 @@ use App\Domain\Spotify\SpotifyUnavailable;
 use App\Enums\ReleaseStatus;
 use App\Models\Release;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Log;
 
 class TrackSpotifyReleases extends Command
 {
     protected $signature = 'hova:spotify-track';
 
-    protected $description = 'Mağazalara gönderilen yayınları Spotify\'da UPC ve ISRC ile arar; bulunanları admin\'e öneri olarak ekler.';
+    protected $description = 'Gönderilmiş ve yayındaki yayınları Spotify\'da UPC ve ISRC ile arar; kesin eşleşmelerin bağlantısını otomatik yazar, diğerlerini admin\'e öneri olarak ekler.';
+
+    /** Spotify istek sınırına takılmamak için bir çalışmada en fazla bu kadar yayın aranır. */
+    private const PER_RUN = 150;
 
     public function handle(SpotifyCatalog $catalog, SpotifyReleaseTracker $tracker): int
     {
@@ -27,25 +31,49 @@ class TrackSpotifyReleases extends Command
         $checked = 0;
         $suggestions = 0;
         $failed = 0;
+        $accepted = 0;
 
-        Release::query()
-            ->where('status', ReleaseStatus::Delivered)
+        $this->candidates()
             ->with('tracks')
             ->orderBy('id')
-            ->chunkById(50, function ($releases) use ($tracker, &$checked, &$suggestions, &$failed): void {
-                foreach ($releases as $release) {
-                    try {
-                        $suggestions += $tracker->check($release);
-                        $checked++;
-                    } catch (SpotifyUnavailable $e) {
-                        $failed++;
-                        Log::warning('Spotify yayın takibi yapılamadı.', ['release' => $release->ulid, 'error' => $e->getMessage()]);
-                    }
+            ->limit(self::PER_RUN)
+            ->get()
+            ->each(function (Release $release) use ($tracker, &$checked, &$suggestions, &$failed, &$accepted): void {
+                $wasLinked = $release->spotify_album_id !== null;
+
+                try {
+                    $suggestions += $tracker->check($release);
+                    $checked++;
+                    $accepted += (int) (! $wasLinked && $release->fresh()?->spotify_album_id !== null);
+                } catch (SpotifyUnavailable $e) {
+                    $failed++;
+                    Log::warning('Spotify yayın takibi yapılamadı.', ['release' => $release->ulid, 'error' => $e->getMessage()]);
                 }
             });
 
-        $this->components->info("Kontrol edilen yayın: {$checked}, yeni öneri: {$suggestions}, hata: {$failed}");
+        $this->components->info("Kontrol edilen yayın: {$checked}, otomatik bağlanan: {$accepted}, yeni öneri: {$suggestions}, hata: {$failed}");
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Gönderilmiş ya da yayındaki, Spotify bağlantısı veya parça kimliği eksik yayınlar.
+     * Yeni (son 60 gün) ya da çıkışı yaklaşan yayınlar saatte bir, eskiler günde bir aranır.
+     *
+     * @return Builder<Release>
+     */
+    private function candidates(): Builder
+    {
+        return Release::query()
+            ->whereIn('status', [ReleaseStatus::Delivered, ReleaseStatus::Live])
+            ->where(fn (Builder $query) => $query
+                ->whereNull('spotify_album_id')
+                ->orWhereHas('tracks', fn (Builder $tracks) => $tracks->whereNotNull('isrc')->whereNull('spotify_track_id')))
+            ->where(fn (Builder $query) => $query
+                ->whereNull('spotify_checked_at')
+                ->orWhere(fn (Builder $recent) => $recent
+                    ->where(fn (Builder $date) => $date->whereNull('release_date')->orWhereDate('release_date', '>=', today()->subDays(60)))
+                    ->where('spotify_checked_at', '<=', now()->subMinutes(50)))
+                ->orWhere('spotify_checked_at', '<=', now()->subHours(23)));
     }
 }

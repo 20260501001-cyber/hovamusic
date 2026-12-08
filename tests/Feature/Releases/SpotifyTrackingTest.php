@@ -12,6 +12,7 @@ use App\Models\Admin;
 use App\Models\Platform;
 use App\Models\Release;
 use App\Models\SpotifyMatch;
+use App\Models\Track;
 use App\Notifications\ReleaseStatusChanged;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Notification;
@@ -30,7 +31,8 @@ function deliveredRelease(array $attributes = []): Release
     return $release->fresh();
 }
 
-it('looks up delivered releases by UPC and tracks by ISRC every day', function () {
+it('finds delivered releases by UPC and ISRC every hour and links them without asking', function () {
+    Notification::fake();
     expect($this->catalog)->toBeInstanceOf(FakeSpotifyCatalog::class);
     $release = deliveredRelease();
     Release::factory()->status(ReleaseStatus::Approved)->create(['upc' => '8721234567894']);
@@ -45,22 +47,34 @@ it('looks up delivered releases by UPC and tracks by ISRC every day', function (
     expect($matches)->toHaveCount(2)
         ->and($matches->pluck('matched_by')->all())->toBe(['upc', 'isrc'])
         ->and($matches->pluck('release_id')->unique()->all())->toBe([$release->id])
-        ->and($matches->every(fn (SpotifyMatch $m) => $m->status === SpotifyMatchStatus::Pending))->toBeTrue()
-        ->and($release->fresh()->spotify_checked_at)->not->toBeNull()
+        ->and($matches->every(fn (SpotifyMatch $m) => $m->status === SpotifyMatchStatus::Accepted))->toBeTrue()
         ->and($this->catalog->lookups)->toBe(2);
 
+    $release->refresh();
+    expect($release->status)->toBe(ReleaseStatus::Live)
+        ->and($release->spotify_album_id)->toBe('alb1')
+        ->and($release->storeLinks()->sole()->url)->toBe('https://open.spotify.com/album/alb1')
+        ->and($release->storeLinks()->sole()->confirmed_by)->toBeNull()
+        ->and($release->tracks()->sole()->spotify_track_id)->toBe('trk1')
+        ->and($release->statusLogs()->latest('id')->first()->actor_type)->toBe('system');
+
     $this->artisan('hova:spotify-track')->assertSuccessful();
-    expect(SpotifyMatch::query()->count())->toBe(2);
+    expect(SpotifyMatch::query()->count())->toBe(2)
+        ->and($this->catalog->lookups)->toBe(2);
 });
 
-it('runs the tracking job daily', function () {
+it('runs the tracking and playlist jobs every hour', function () {
     $this->artisan('schedule:list')->assertSuccessful();
 
     $event = collect(app(Schedule::class)->events())
         ->first(fn ($event) => str_contains((string) $event->command, 'hova:spotify-track'));
 
+    $playlists = collect(app(Schedule::class)->events())
+        ->first(fn ($event) => str_contains((string) $event->command, 'hova:label-playlists'));
+
     expect($event)->not->toBeNull()
-        ->and($event->expression)->toBe('0 6 * * *');
+        ->and($event->expression)->toBe('5 * * * *')
+        ->and($playlists->expression)->toBe('20 * * * *');
 });
 
 it('adds the Spotify link and puts the release live with one click', function () {
@@ -70,7 +84,7 @@ it('adds the Spotify link and puts the release live with one click', function ()
     $this->catalog
         ->addAlbum('8721234567894', new SpotifyAlbum('alb1', 'Gece Yarısı', 'https://open.spotify.com/album/alb1'))
         ->addTrack(new SpotifyTrack('trk1', 'Gece Yarısı', 'https://open.spotify.com/track/trk1', 'GXLM52600001', 'alb1', 'Gece Yarısı', 'https://open.spotify.com/album/alb1'));
-    app(SpotifyReleaseTracker::class)->check($release);
+    app(SpotifyReleaseTracker::class)->check($release, autoAccept: false);
 
     app(SpotifyReleaseTracker::class)->accept(SpotifyMatch::query()->where('matched_by', 'upc')->sole(), $admin);
 
@@ -90,10 +104,50 @@ it('does not suggest a dismissed album again', function () {
     $this->catalog->addAlbum('8721234567894', new SpotifyAlbum('wrong', 'Başka Albüm', 'https://open.spotify.com/album/wrong'));
     $tracker = app(SpotifyReleaseTracker::class);
 
-    $tracker->check($release);
+    $tracker->check($release, autoAccept: false);
     $tracker->dismiss(SpotifyMatch::query()->sole(), $admin);
 
     expect($tracker->check($release->fresh()))->toBe(0)
         ->and(SpotifyMatch::query()->sole()->status)->toBe(SpotifyMatchStatus::Dismissed)
         ->and($release->fresh()->status)->toBe(ReleaseStatus::Delivered);
+});
+
+it('fills in Spotify links for releases that are already live', function () {
+    $release = deliveredRelease();
+    $release->forceFill(['status' => ReleaseStatus::Live])->save();
+    $this->catalog
+        ->addAlbum('8721234567894', new SpotifyAlbum('alb1', 'Gece Yarısı', 'https://open.spotify.com/album/alb1'))
+        ->addTrack(new SpotifyTrack('trk1', 'Gece Yarısı', 'https://open.spotify.com/track/trk1', 'GXLM52600001', 'alb1', 'Gece Yarısı', 'https://open.spotify.com/album/alb1'));
+
+    $this->artisan('hova:spotify-track')->assertSuccessful();
+
+    $release->refresh();
+    expect($release->status)->toBe(ReleaseStatus::Live)
+        ->and($release->storeLinks()->sole()->url)->toBe('https://open.spotify.com/album/alb1')
+        ->and($release->tracks()->sole()->spotify_track_id)->toBe('trk1');
+});
+
+it('leaves an uncertain match for the admin', function () {
+    $release = deliveredRelease(['upc' => null]);
+    Track::factory()->for($release)->create(['position' => 2, 'isrc' => 'GXLM52600002']);
+    $this->catalog
+        ->addTrack(new SpotifyTrack('trk1', 'Bir', 'https://open.spotify.com/track/trk1', 'GXLM52600001', 'alb1', 'Albüm', 'https://open.spotify.com/album/alb1'))
+        ->addTrack(new SpotifyTrack('trk2', 'İki', 'https://open.spotify.com/track/trk2', 'GXLM52600002', 'alb2', 'Derleme', 'https://open.spotify.com/album/alb2'));
+
+    $this->artisan('hova:spotify-track')->assertSuccessful();
+
+    expect($release->fresh()->status)->toBe(ReleaseStatus::Delivered)
+        ->and(SpotifyMatch::query()->where('status', SpotifyMatchStatus::Pending)->count())->toBe(2);
+});
+
+it('does not search the same release again within the hour', function () {
+    deliveredRelease();
+
+    $this->artisan('hova:spotify-track')->assertSuccessful();
+    $this->artisan('hova:spotify-track')->assertSuccessful();
+    expect($this->catalog->lookups)->toBe(2);
+
+    $this->travel(61)->minutes();
+    $this->artisan('hova:spotify-track')->assertSuccessful();
+    expect($this->catalog->lookups)->toBe(4);
 });

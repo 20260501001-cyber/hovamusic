@@ -10,13 +10,15 @@ use App\Models\Admin;
 use App\Models\Platform;
 use App\Models\Release;
 use App\Models\SpotifyMatch;
+use Illuminate\Auth\GenericUser;
 use Illuminate\Support\Facades\DB;
 
 /**
- * "Mağazalara gönderildi" durumundaki yayınları Spotify'da arar: yayın UPC ile,
- * parçalar ISRC ile. Bulunan albüm admin'e öneri olarak düşer; admin onaylarsa
- * Spotify bağlantısı eklenir ve yayın "Yayında" olur. Reddedilen öneri tekrar
- * gösterilmez.
+ * Gönderilmiş ve yayındaki yayınları Spotify'da arar: yayın UPC ile, parçalar ISRC ile.
+ * Kesin eşleşme (UPC ya da bütün ISRC'lerin aynı albümde bulunması) kendiliğinden
+ * onaylanır: Spotify bağlantısı ve parça kimlikleri yazılır, gönderilmiş yayın
+ * "Yayında" olur. Kesin olmayan eşleşme admin'e öneri olarak kalır; reddedilen
+ * öneri tekrar gösterilmez.
  */
 class SpotifyReleaseTracker
 {
@@ -30,7 +32,7 @@ class SpotifyReleaseTracker
      *
      * @throws SpotifyUnavailable
      */
-    public function check(Release $release): int
+    public function check(Release $release, bool $autoAccept = true): int
     {
         $release->loadMissing('tracks');
         $created = 0;
@@ -64,14 +66,40 @@ class SpotifyReleaseTracker
 
         $release->forceFill(['spotify_checked_at' => now()])->saveQuietly();
 
+        if ($autoAccept) {
+            $this->acceptCertain($release);
+        }
+
         return $created;
     }
 
     /**
-     * Öneriyi onaylar: Spotify bağlantısını ekler (varsa günceller), aynı albüme ait
-     * parça eşleşmelerinden parça kimliklerini yazar ve yayını "Yayında" yapar.
+     * Bekleyen öneriler arasında kesin bir albüm varsa onaylar.
      */
-    public function accept(SpotifyMatch $match, Admin $admin): Release
+    public function acceptCertain(Release $release): ?SpotifyMatch
+    {
+        $pending = $release->spotifyMatches()->where('status', SpotifyMatchStatus::Pending)->orderBy('id')->get();
+
+        $byUpc = $pending->firstWhere('matched_by', 'upc');
+        $isrcAlbums = $pending->where('matched_by', 'isrc')->pluck('spotify_album_id')->unique();
+        $match = $byUpc ?? ($isrcAlbums->count() === 1 ? $pending->firstWhere('matched_by', 'isrc') : null);
+
+        if ($match === null) {
+            return null;
+        }
+
+        $this->accept($match, null);
+
+        return $match;
+    }
+
+    /**
+     * Öneriyi onaylar: Spotify bağlantısını ekler (varsa günceller), parça kimliklerini
+     * yazar ve gönderilmiş yayını "Yayında" yapar. Admin yoksa onay otomatiktir.
+     * Parça başka bir albümde (ör. önceden çıkan single) bulunduysa ve kimliği boşsa
+     * o kimlik de yazılır; aynı kayıttır ve playlist'lere girebilmesi için gerekir.
+     */
+    public function accept(SpotifyMatch $match, ?Admin $admin): Release
     {
         return DB::transaction(function () use ($match, $admin): Release {
             $release = $match->release()->lockForUpdate()->firstOrFail();
@@ -79,20 +107,35 @@ class SpotifyReleaseTracker
 
             $release->storeLinks()
                 ->firstOrNew(['platform_id' => $platform->id])
-                ->fill(['url' => $match->album_url, 'source' => 'spotify', 'confirmed_by' => $admin->id])
+                ->fill(['url' => $match->album_url, 'source' => 'spotify', 'confirmed_by' => $admin?->id])
                 ->save();
 
             $release->forceFill(['spotify_album_id' => $match->spotify_album_id])->save();
 
-            $sameAlbum = $release->spotifyMatches()->where('spotify_album_id', $match->spotify_album_id)->get();
+            $trackMatches = $release->spotifyMatches()
+                ->whereNotNull('track_id')->whereNotNull('spotify_track_id')
+                ->where('status', '!=', SpotifyMatchStatus::Dismissed)
+                ->orderByRaw('spotify_album_id = ? desc', [$match->spotify_album_id])
+                ->orderBy('id')
+                ->get();
+            $written = [];
 
-            foreach ($sameAlbum as $item) {
-                if ($item->track_id !== null && $item->spotify_track_id !== null) {
-                    $item->track()->update(['spotify_track_id' => $item->spotify_track_id]);
+            foreach ($trackMatches as $item) {
+                if (isset($written[$item->track_id])) {
+                    continue;
                 }
+
+                $written[$item->track_id] = true;
+                $query = $item->track();
+
+                if ($item->spotify_album_id !== $match->spotify_album_id) {
+                    $query->whereNull('spotify_track_id');
+                }
+
+                $query->update(['spotify_track_id' => $item->spotify_track_id]);
             }
 
-            $handled = ['handled_by' => $admin->id, 'handled_at' => now()];
+            $handled = ['handled_by' => $admin?->id, 'handled_at' => now()];
             $release->spotifyMatches()->where('status', SpotifyMatchStatus::Pending)
                 ->where('spotify_album_id', $match->spotify_album_id)
                 ->update(['status' => SpotifyMatchStatus::Accepted, ...$handled]);
@@ -100,7 +143,7 @@ class SpotifyReleaseTracker
                 ->update(['status' => SpotifyMatchStatus::Dismissed, ...$handled]);
 
             if ($release->status === ReleaseStatus::Delivered) {
-                $this->workflow->transition($release, ReleaseStatus::Live, $admin);
+                $this->workflow->transition($release, ReleaseStatus::Live, $admin ?? new GenericUser(['id' => null]));
             }
 
             return $release;

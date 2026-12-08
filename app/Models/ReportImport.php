@@ -21,6 +21,7 @@ class ReportImport extends Model
     {
         return [
             'status' => ReportImportStatus::class,
+            'distributor_cut_pct' => 'decimal:2',
             'periods' => 'array',
             'totals' => 'array',
             'warnings' => 'array',

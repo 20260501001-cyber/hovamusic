@@ -12,6 +12,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Panel\StartCheckoutRequest;
 use App\Models\Checkout;
 use App\Models\Plan;
+use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,6 +30,7 @@ class PlanController extends Controller
             'plans' => Plan::query()->availableFor($user->account_type)->get(),
             'orders' => $user->orders()->limit(5)->get(),
             'portalAvailable' => $user->polarCustomer()->exists(),
+            'customShare' => User::query()->whereKey($user->id)->value('revenue_share_pct'),
         ]);
     }
 

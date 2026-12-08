@@ -34,6 +34,7 @@ class ViewReportImport extends ViewRecord
     {
         return [
             ReportImportActions::approve(),
+            ReportImportActions::distributorCut(),
             ReportImportActions::recalculate(),
             ReportImportActions::reprocess(),
             ReportImportActions::reverse(),

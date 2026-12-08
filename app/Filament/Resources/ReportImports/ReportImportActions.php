@@ -13,6 +13,7 @@ use App\Models\ReportImport;
 use App\Models\ReportMapping;
 use App\Support\Audit\AuditLogger;
 use App\Support\Format;
+use App\Support\Settings;
 use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
@@ -50,6 +51,13 @@ class ReportImportActions
                     ->helperText('Yalnızca dosyada para birimi sütunu yoksa: ör. EUR.')
                     ->length(3)
                     ->regex('/^[A-Za-z]{3}$/'),
+                TextInput::make('distributor_cut_pct')
+                    ->label('Ana dağıtıcı payı')
+                    ->suffix('%')
+                    ->helperText('Believe\'in bu rapordan aldığı pay; kullanıcı payları kalan tutar üzerinden hesaplanır.')
+                    ->default(fn (): string => (string) (app(Settings::class)->get('distributor_cut_pct') ?: '0'))
+                    ->regex('/^\d{1,2}(\.\d{1,2})?$/')
+                    ->required(),
             ])
             ->action(function (array $data, Action $action): void {
                 $disk = Storage::disk('local');
@@ -69,6 +77,7 @@ class ReportImportActions
                         ReportMapping::query()->findOrFail($data['report_mapping_id']),
                         $data['currency'] ?? null,
                         ReleaseActions::admin(),
+                        (string) $data['distributor_cut_pct'],
                     );
                 } catch (ReportUnreadable $e) {
                     Notification::make()->danger()->title('Rapor yüklenemedi')->body($e->getMessage())->send();
@@ -125,6 +134,28 @@ class ReportImportActions
             ->action(function (ReportImport $record): void {
                 RecalculateReportImport::dispatch($record->id)->onQueue('imports');
                 Notification::make()->success()->title('Yeniden hesaplama sıraya alındı.')->body('Kur, plan ve elle eşleştirmeler yeniden uygulanır.')->send();
+            });
+    }
+
+    public static function distributorCut(): Action
+    {
+        return Action::make('distributorCut')
+            ->label('Ana dağıtıcı payı')
+            ->icon('lucide-percent')
+            ->color('gray')
+            ->visible(fn (ReportImport $record): bool => $record->status === ReportImportStatus::Preview)
+            ->authorize('update')
+            ->modalDescription('Bu rapordaki gelirden önce düşülecek pay. Kaydedince rapor yeniden hesaplanır.')
+            ->fillForm(fn (ReportImport $record): array => ['distributor_cut_pct' => (string) $record->distributor_cut_pct])
+            ->schema([
+                TextInput::make('distributor_cut_pct')->label('Ana dağıtıcı payı')->suffix('%')->regex('/^\d{1,2}(\.\d{1,2})?$/')->required(),
+            ])
+            ->action(function (array $data, ReportImport $record): void {
+                $before = (string) $record->distributor_cut_pct;
+                $record->forceFill(['distributor_cut_pct' => $data['distributor_cut_pct']])->save();
+                app(AuditLogger::class)->record('report.distributor_cut_changed', $record, ['distributor_cut_pct' => ['old' => $before, 'new' => (string) $record->distributor_cut_pct]]);
+                RecalculateReportImport::dispatch($record->id)->onQueue('imports');
+                Notification::make()->success()->title('Pay kaydedildi; rapor yeniden hesaplanıyor.')->send();
             });
     }
 

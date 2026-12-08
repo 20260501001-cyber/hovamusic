@@ -54,6 +54,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'account_type' => AccountType::class,
+            'revenue_share_pct' => 'decimal:2',
             'status' => UserStatus::class,
             'status_changed_at' => 'datetime',
             'display_currency' => DisplayCurrency::class,

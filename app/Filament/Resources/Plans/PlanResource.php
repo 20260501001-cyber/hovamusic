@@ -6,13 +6,17 @@ use App\Enums\AccountType;
 use App\Enums\PlanInterval;
 use App\Filament\Resources\Plans\Pages\ManagePlans;
 use App\Models\Plan;
+use App\Models\PlanHistory;
+use App\Support\Audit\AuditLogger;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\IconColumn;
@@ -91,6 +95,18 @@ class PlanResource extends Resource
             ])
             ->recordActions([
                 EditAction::make(),
+                Action::make('applyShare')
+                    ->label('Oranı mevcut abonelere uygula')
+                    ->icon('lucide-refresh-cw')
+                    ->color('gray')
+                    ->requiresConfirmation()
+                    ->modalDescription(fn (Plan $record): string => 'Bu planın şu anki gelir payı (%'.$record->revenue_share_pct.') bu plandaki aktif aboneliklerin plan geçmişine yazılır. Önizlemedeki raporlarda bu aboneliklerin kapsadığı aylar yeni oranla hesaplanır; onaylanmış raporlar değişmez. Özel anlaşma oranı girilmiş kullanıcılar etkilenmez.')
+                    ->action(function (Plan $record): void {
+                        $count = PlanHistory::query()->where('plan_id', $record->id)->whereNull('ends_at')
+                            ->update(['revenue_share_pct' => $record->revenue_share_pct]);
+                        app(AuditLogger::class)->record('plan.share_applied', $record, ['revenue_share_pct' => (string) $record->revenue_share_pct, 'histories' => $count]);
+                        Notification::make()->success()->title($count.' abonelik güncellendi.')->body('Önizlemedeki raporları "Yeniden hesapla" ile güncelle.')->send();
+                    }),
             ]);
     }
 
