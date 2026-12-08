@@ -79,6 +79,7 @@ return [
             'not_preview' => 'Yalnızca önizlemedeki rapor onaylanabilir.',
             'blocking' => 'Önizlemede çözülmesi gereken uyarılar var.',
             'period_taken' => 'Bu dönem başka bir raporla işlenmiş.',
+            'new_duplicates' => 'Bu rapordaki bazı satırlar az önce onaylanan başka bir raporda da var. Rapor yeniden hesaplanıyor; birkaç saniye sonra tekrar dene.',
             'not_approved' => 'Yalnızca onaylanmış rapor geri alınabilir.',
             'not_discardable' => 'Onaylanmış rapor silinemez; geri alınabilir.',
             'reason' => 'Sebep yazmalısın.',
@@ -87,8 +88,9 @@ return [
         'warnings' => [
             'missing_rates' => 'Kur girilmemiş: :rates. Kurları girip yeniden hesapla.',
             'missing_month' => ':count satırda satış ayı okunamadı.',
-            'period_conflict' => 'Şu dönemler başka bir raporda var: :periods.',
+            'period_conflict' => 'Şu dönemler başka bir raporda da var ve satırlar birebir aynı değil: :periods. Önceki rapor hatalıysa önce onu geri al.',
             'unmatched' => ':count satır eşleşmedi; bu satırların geliri kimseye yazılmaz.',
+            'duplicates' => ':count satır daha önce onaylanan bir raporda birebir aynısıyla bulunduğu için atlandı; bakiyeye tekrar yazılmaz.',
             'no_plan' => ':count kullanıcının satış ayında ve öncesinde planı yok; payları 0 hesaplandı.',
         ],
     ],

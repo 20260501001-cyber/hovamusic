@@ -94,7 +94,8 @@ class ReportReader
             }
         }
 
-        if (! isset($index['net_amount']) || (! isset($index['isrc']) && ! isset($index['upc']))) {
+        // Tutar ve satırı bir yayına bağlayacak en az bir alan (ISRC, UPC, albüm ya da parça adı) gerekir.
+        if (! isset($index['net_amount']) || (! isset($index['isrc']) && ! isset($index['upc']) && ! isset($index['release_title']) && ! isset($index['track_title']))) {
             throw new ReportUnreadable(__('finance.import.errors.columns', ['columns' => implode(', ', array_filter($headers))]));
         }
 

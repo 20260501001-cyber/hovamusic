@@ -6,6 +6,7 @@ use App\Domain\Splits\SplitAllocator;
 use App\Enums\LedgerBucket;
 use App\Enums\LedgerEntryType;
 use App\Enums\ReportImportStatus;
+use App\Jobs\RecalculateReportImport;
 use App\Models\Admin;
 use App\Models\LedgerEntry;
 use App\Models\ReportImport;
@@ -53,6 +54,13 @@ class ReportApproval
 
             if ($this->calculator->periodConflicts($import, $import->periods ?? []) !== []) {
                 throw new ReportUnreadable(__('finance.import.errors.period_taken'));
+            }
+
+            // Önizlemeden sonra aynı satırları içeren başka bir rapor onaylandıysa yeniden hesaplanır.
+            if ($this->calculator->newDuplicates($import) > 0) {
+                RecalculateReportImport::dispatch($import->id)->onQueue('imports');
+
+                throw new ReportUnreadable(__('finance.import.errors.new_duplicates'));
             }
 
             $totals = ReportLine::query()

@@ -64,13 +64,21 @@ class LinesRelationManager extends RelationManager
                     ->formatStateUsing(fn (ReportLine $record): string => $record->user_amount_usd !== null ? Format::money((string) $record->user_amount_usd, 'USD', 4) : '—')
                     ->description(fn (ReportLine $record): ?string => $record->share_pct !== null ? '%'.$record->share_pct : null),
                 TextColumn::make('match_status')->label('Eşleşme')->badge()
-                    ->formatStateUsing(fn (string $state, ReportLine $record): string => $state === 'matched' ? 'Eşleşti ('.strtoupper((string) $record->match_source).')' : 'Eşleşmedi')
-                    ->color(fn (string $state): string => $state === 'matched' ? 'success' : 'warning')
+                    ->formatStateUsing(fn (string $state, ReportLine $record): string => match ($state) {
+                        'matched' => 'Eşleşti ('.($record->match_source === 'album' ? 'ALBÜM ADI' : strtoupper((string) $record->match_source)).')',
+                        'duplicate' => 'Önceki raporda var',
+                        default => 'Eşleşmedi',
+                    })
+                    ->color(fn (string $state): string => match ($state) {
+                        'matched' => 'success',
+                        'duplicate' => 'gray',
+                        default => 'warning',
+                    })
                     ->description(fn (ReportLine $record): ?string => $record->user?->email),
             ])
             ->filters([
                 SelectFilter::make('match_status')->label('Eşleşme')
-                    ->options(['unmatched' => 'Eşleşmeyen', 'matched' => 'Eşleşen'])
+                    ->options(['unmatched' => 'Eşleşmeyen', 'matched' => 'Eşleşen', 'duplicate' => 'Önceki raporda var (atlandı)'])
                     ->default('unmatched'),
             ])
             ->recordActions([
@@ -89,6 +97,7 @@ class LinesRelationManager extends RelationManager
                                     'isrc' => 'ISRC: '.$key,
                                     'upc' => 'UPC: '.$key,
                                     'title' => 'Sanatçı | parça: '.$key,
+                                    'release' => 'Albüm adı: '.$record->release_title,
                                 }])->all())
                             ->default(fn (): ?string => array_key_first(app(ManualMatches::class)->keysFor($record)))
                             ->required(),
