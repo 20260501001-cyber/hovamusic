@@ -36,6 +36,10 @@ class ReleaseWorkflow
             'delivered' => [ReleaseStatus::TakedownRequested],
             'live' => [ReleaseStatus::TakedownRequested],
         ],
+        // Otomatik Spotify eşleştirmesi: yayın Spotify'da bulununca "Yayında" olur.
+        'system' => [
+            'delivered' => [ReleaseStatus::Live],
+        ],
         'admin' => [
             'in_review' => [ReleaseStatus::NeedsChanges, ReleaseStatus::Approved, ReleaseStatus::Rejected],
             'approved' => [ReleaseStatus::Delivered],
