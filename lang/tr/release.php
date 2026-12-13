@@ -179,6 +179,7 @@ return [
         'replace' => 'Kapağı değiştir',
         'remove' => 'Kaldır',
         'preview_alt' => 'Yayın kapağı',
+        'maker' => 'Kapağın yok mu? Kapak oluşturucuyla hazırla.',
         'rules' => 'Kapakta yalnızca yayının görseli olsun: link, iletişim bilgisi, mağaza logosu ya da bulanık görsel mağazalarda reddedilir.',
     ],
 

@@ -5,6 +5,7 @@
         <div class="hm-card__head">
             <h2 id="kapak-baslik" class="hm-h3">{{ __('release.cover.title') }}</h2>
             <p class="hm-muted m-0 text-sm">{{ __('release.cover.rules') }}</p>
+            <p class="m-0 text-sm"><a class="hm-link" href="{{ route('panel.artwork.index', ['yayin' => $release->ulid]) }}">{{ __('release.cover.maker') }}</a></p>
         </div>
         <div class="hm-card__body"
             x-data="hmCoverPicker({ maxBytes: {{ $maxBytes }}, size: 3000, messages: @js($messages) })"
