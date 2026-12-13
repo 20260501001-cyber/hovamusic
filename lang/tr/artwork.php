@@ -31,6 +31,11 @@ return [
         'type' => 'Tipografi',
         'split' => 'Ufuk',
         'photo' => 'Fotoğraf',
+        'skull' => 'Kurukafa',
+        'skull_smoke' => 'Sigaralı kurukafa',
+        'cigarette' => 'Duman',
+        'grunge' => 'Grunge',
+        'flames' => 'Alev',
     ],
     'palettes' => [
         'night' => 'Gece moru',

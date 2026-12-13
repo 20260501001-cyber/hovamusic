@@ -4,6 +4,7 @@ use App\Domain\Promo\ArtworkMaker;
 use App\Enums\ReleaseStatus;
 use App\Models\Release;
 use App\Models\User;
+use App\Support\Images\Graphic;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
@@ -28,6 +29,12 @@ it('draws every template in every palette', function () {
 
         expect(getimagesizefromstring($jpeg))->toMatchArray([0 => 300, 1 => 300, 'mime' => 'image/jpeg']);
     }
+});
+
+it('falls back to a font with Turkish letters for gothic titles', function () {
+    expect(Graphic::fontFor('Hell Gate', 'gothic'))->toBe('gothic')
+        ->and(Graphic::fontFor('Kirli Şehir', 'gothic'))->toBe('serif_black')
+        ->and(app(ArtworkMaker::class)->render('Işık', 'Gölge', 'skull', 'mono', null, 200))->not->toBeEmpty();
 });
 
 it('opens the maker with a draft release filled in', function () {

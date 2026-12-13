@@ -18,7 +18,18 @@ final class Graphic
         'bold' => 'Archivo-Bold.ttf',
         'condensed' => 'Archivo-CondensedBlack.ttf',
         'expanded' => 'Archivo-ExpandedLight.ttf',
+        'serif' => 'Cinzel-Bold.ttf',
+        'serif_black' => 'Cinzel-Black.ttf',
+        'gothic' => 'UnifrakturMaguntia.ttf',
     ];
+
+    /** Yazı tipinde olmayan harfler; metinde geçerse yedek yazı tipi kullanılır. */
+    private const MISSING = ['gothic' => ['Ş', 'ş', 'Ğ', 'ğ', 'İ', 'ı']];
+
+    private const FALLBACK = ['gothic' => 'serif_black'];
+
+    /** @var array<string, GdImage> */
+    private static array $assets = [];
 
     public readonly GdImage $image;
 
@@ -29,6 +40,20 @@ final class Graphic
     {
         $this->image = self::blank($width, $height);
         imagefilledrectangle($this->image, 0, 0, $width, $height, $this->color($background));
+    }
+
+    /**
+     * Metni çizebilecek yazı tipi: gerekli harf yoksa yedeğe geçer.
+     */
+    public static function fontFor(string $text, string $font): string
+    {
+        foreach (self::MISSING[$font] ?? [] as $char) {
+            if (str_contains($text, $char)) {
+                return self::FALLBACK[$font];
+            }
+        }
+
+        return $font;
     }
 
     public static function fontPath(string $font): string
@@ -207,6 +232,167 @@ final class Graphic
         $this->pasteRotated($card, $cx, $cy, $angle);
     }
 
+    /**
+     * Harf aralıklı yazı ("A R T I S T" görünümü); $tracking punto oranıdır.
+     *
+     * @param  array{int, int, int}  $rgb
+     * @param  'left'|'center'|'right'  $align
+     */
+    public function tracked(string $text, int $x, int $baseline, float $size, string $font, array $rgb, string $align = 'left', float $tracking = 0.4, float $opacity = 1.0): void
+    {
+        $width = $this->trackedWidth($text, $size, $font, $tracking);
+        $cursor = match ($align) {
+            'center' => $x - $width / 2,
+            'right' => $x - $width,
+            default => $x,
+        };
+        $color = $this->color($rgb, $opacity);
+
+        foreach (mb_str_split($text) as $char) {
+            imagettftext($this->image, $size, 0, (int) round($cursor), $baseline, $color, self::fontPath($font), $char);
+            $cursor += $this->textWidth($char === ' ' ? '  ' : $char, $size, $font) + $size * $tracking;
+        }
+    }
+
+    public function trackedWidth(string $text, float $size, string $font, float $tracking): int
+    {
+        $width = 0.0;
+
+        foreach (mb_str_split($text) as $char) {
+            $width += $this->textWidth($char === ' ' ? '  ' : $char, $size, $font) + $size * $tracking;
+        }
+
+        return (int) round(max(0.0, $width - $size * $tracking));
+    }
+
+    /**
+     * Döndürülmüş yazı (derece, saat yönünün tersi).
+     *
+     * @param  array{int, int, int}  $rgb
+     */
+    public function angledText(string $text, int $x, int $baseline, float $size, string $font, array $rgb, float $angle): void
+    {
+        imagettftext($this->image, $size, $angle, $x, $baseline, $this->color($rgb), self::fontPath($font), $text);
+    }
+
+    /**
+     * @param  list<array{int, int}>  $points
+     * @param  array{int, int, int}  $rgb
+     */
+    public function polygon(array $points, array $rgb, float $opacity = 1.0): void
+    {
+        imagefilledpolygon($this->image, array_merge(...$points), $this->color($rgb, $opacity));
+    }
+
+    /**
+     * resources/images/artwork altındaki saydam PNG katmanını kutuya yerleştirir.
+     * $tint verilirse (siyah çizilmiş katmanlarda) katman o renge boyanır.
+     *
+     * @param  array{int, int, int}|null  $tint
+     */
+    public function layer(string $name, int $x, int $y, int $width, int $height, ?array $tint = null, float $angle = 0.0): void
+    {
+        $source = self::asset($name);
+        $scaled = self::blank($width, $height, transparent: true);
+        imagealphablending($scaled, false);
+        imagecopyresampled($scaled, $source, 0, 0, 0, 0, $width, $height, imagesx($source), imagesy($source));
+        imagealphablending($scaled, true);
+
+        if ($tint !== null) {
+            imagefilter($scaled, IMG_FILTER_COLORIZE, $tint[0], $tint[1], $tint[2]);
+        }
+
+        if ($angle != 0.0) {
+            $this->pasteRotated($scaled, $x + intdiv($width, 2), $y + intdiv($height, 2), $angle);
+
+            return;
+        }
+
+        imagecopy($this->image, $scaled, $x, $y, 0, 0, $width, $height);
+    }
+
+    /**
+     * Doku katmanını bütün yüzeye döşer (ölçekleyerek).
+     */
+    public function cover(string $name): void
+    {
+        $this->layer($name, 0, 0, $this->width, $this->height);
+    }
+
+    /**
+     * Kenarlardan içeri doğru koyulaşma.
+     */
+    public function vignette(float $strength = 0.7): void
+    {
+        $size = 64;
+        $mask = self::blank($size, $size, transparent: true);
+        imagealphablending($mask, false);
+
+        for ($y = 0; $y < $size; $y++) {
+            for ($x = 0; $x < $size; $x++) {
+                $distance = sqrt((($x + 0.5) / $size - 0.5) ** 2 + (($y + 0.5) / $size - 0.5) ** 2) / 0.7071;
+                $opacity = $strength * max(0.0, min(1.0, ($distance - 0.35) / 0.65)) ** 1.6;
+                imagesetpixel($mask, $x, $y, imagecolorallocatealpha($mask, 0, 0, 0, (int) round(127 * (1 - $opacity))));
+            }
+        }
+
+        $full = self::blank($this->width, $this->height, transparent: true);
+        imagealphablending($full, false);
+        imagecopyresampled($full, $mask, 0, 0, 0, 0, $this->width, $this->height, $size, $size);
+        imagealphablending($full, true);
+        imagecopy($this->image, $full, 0, 0, 0, 0, $this->width, $this->height);
+    }
+
+    /**
+     * Yumuşak renkli ışık halesi.
+     *
+     * @param  array{int, int, int}  $rgb
+     */
+    public function glow(int $cx, int $cy, int $diameter, array $rgb, float $opacity): void
+    {
+        $size = 64;
+        $mask = self::blank($size, $size, transparent: true);
+        imagealphablending($mask, false);
+
+        for ($y = 0; $y < $size; $y++) {
+            for ($x = 0; $x < $size; $x++) {
+                $distance = sqrt((($x + 0.5) / $size - 0.5) ** 2 + (($y + 0.5) / $size - 0.5) ** 2) * 2;
+                $alpha = $opacity * max(0.0, 1 - $distance) ** 2;
+                imagesetpixel($mask, $x, $y, imagecolorallocatealpha($mask, $rgb[0], $rgb[1], $rgb[2], (int) round(127 * (1 - $alpha))));
+            }
+        }
+
+        $full = self::blank($diameter, $diameter, transparent: true);
+        imagealphablending($full, false);
+        imagecopyresampled($full, $mask, 0, 0, 0, 0, $diameter, $diameter, $size, $size);
+        imagealphablending($full, true);
+        imagecopy($this->image, $full, $cx - intdiv($diameter, 2), $cy - intdiv($diameter, 2), 0, 0, $diameter, $diameter);
+    }
+
+    /**
+     * Kenarlardan içeri uzanan dallı çatlaklar; aynı tohum aynı çatlakları verir.
+     *
+     * @param  array{int, int, int}  $rgb
+     */
+    public function cracks(int $seed, int $count, array $rgb, float $opacity, float $scale): void
+    {
+        mt_srand($seed);
+        $color = $this->color($rgb, $opacity);
+
+        for ($i = 0; $i < $count; $i++) {
+            $edge = mt_rand(0, 3);
+            [$x, $y, $angle] = match ($edge) {
+                0 => [mt_rand(0, $this->width), 0, M_PI / 2],
+                1 => [$this->width, mt_rand(0, $this->height), M_PI],
+                2 => [mt_rand(0, $this->width), $this->height, -M_PI / 2],
+                default => [0, mt_rand(0, $this->height), 0.0],
+            };
+            $this->crack((float) $x, (float) $y, $angle, (int) round(mt_rand(18, 34)), $scale, $color, 3.0);
+        }
+
+        mt_srand();
+    }
+
     public function png(): string
     {
         ob_start();
@@ -291,6 +477,43 @@ final class Graphic
                 }
             }
         }
+    }
+
+    private function crack(float $x, float $y, float $angle, int $steps, float $scale, int $color, float $thickness): void
+    {
+        for ($i = 0; $i < $steps; $i++) {
+            $angle += (mt_rand(-100, 100) / 100) * 0.55;
+            $length = mt_rand(8, 22) * $scale;
+            $nx = $x + cos($angle) * $length;
+            $ny = $y + sin($angle) * $length;
+            imagesetthickness($this->image, max(1, (int) round($thickness * $scale * (1 - $i / ($steps + 4)))));
+            imageline($this->image, (int) $x, (int) $y, (int) $nx, (int) $ny, $color);
+
+            if ($thickness > 1.5 && mt_rand(0, 100) < 14) {
+                $this->crack($nx, $ny, $angle + (mt_rand(0, 1) ? 0.9 : -0.9), (int) ($steps / 3), $scale, $color, $thickness / 2);
+            }
+
+            [$x, $y] = [$nx, $ny];
+        }
+
+        imagesetthickness($this->image, 1);
+    }
+
+    private static function asset(string $name): GdImage
+    {
+        if (! isset(self::$assets[$name])) {
+            $image = @imagecreatefrompng(resource_path('images/artwork/'.basename($name).'.png'));
+
+            if ($image === false) {
+                throw new RuntimeException('Görsel katmanı bulunamadı: '.$name);
+            }
+
+            imagealphablending($image, true);
+            imagesavealpha($image, true);
+            self::$assets[$name] = $image;
+        }
+
+        return self::$assets[$name];
     }
 
     private function pasteRotated(GdImage $layer, int $cx, int $cy, float $angle): void
