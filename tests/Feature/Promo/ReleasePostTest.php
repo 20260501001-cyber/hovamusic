@@ -4,10 +4,17 @@ use App\Enums\AdminRole;
 use App\Filament\Pages\ReleasePostPage;
 use App\Models\Admin;
 use App\Models\Release;
+use Illuminate\Support\Facades\Storage;
 
 it('makes Instagram posts for a release in every size', function () {
     $admin = Admin::factory()->withRole(AdminRole::ReviewEditor)->withMfa()->create();
+    Storage::fake('private');
     $release = Release::factory()->complete()->create(['title' => 'coconat']);
+    $cover = imagecreatetruecolor(3000, 3000);
+    imagefilledrectangle($cover, 0, 0, 3000, 3000, imagecolorallocate($cover, 40, 160, 220));
+    ob_start();
+    imagejpeg($cover);
+    Storage::disk('private')->put($release->cover->path, (string) ob_get_clean());
 
     $this->actingAs($admin, 'admin')
         ->get(ReleasePostPage::getUrl(['yayin' => $release->ulid]))
@@ -29,6 +36,7 @@ it('makes Instagram posts for a release in every size', function () {
 });
 
 it('keeps the post maker to reviewers', function () {
+    Storage::fake('private');
     $finance = Admin::factory()->withRole(AdminRole::Finance)->withMfa()->create();
     $release = Release::factory()->create();
 
