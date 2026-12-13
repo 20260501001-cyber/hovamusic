@@ -2,6 +2,7 @@
 
 use App\Enums\AdminRole;
 use App\Filament\Pages\ReleasePostPage;
+use App\Filament\Resources\ArtworkBackgrounds\ArtworkBackgroundResource;
 use App\Models\Admin;
 use App\Models\Release;
 use Illuminate\Support\Facades\Storage;
@@ -42,4 +43,12 @@ it('keeps the post maker to reviewers', function () {
 
     $this->actingAs($finance, 'admin')->get(ReleasePostPage::getUrl())->assertForbidden();
     $this->actingAs($finance, 'admin')->get(route('admin.release-post', ['release' => $release->ulid, 'format' => 'square']))->assertForbidden();
+});
+
+it('lets reviewers manage the background library', function () {
+    $admin = Admin::factory()->withRole(AdminRole::ReviewEditor)->withMfa()->create();
+    $finance = Admin::factory()->withRole(AdminRole::Finance)->withMfa()->create();
+
+    $this->actingAs($admin, 'admin')->get(ArtworkBackgroundResource::getUrl())->assertOk()->assertSee('Kapak arka planları');
+    $this->actingAs($finance, 'admin')->get(ArtworkBackgroundResource::getUrl())->assertForbidden();
 });

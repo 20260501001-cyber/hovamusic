@@ -2,6 +2,7 @@
 
 use App\Domain\Promo\ArtworkMaker;
 use App\Enums\ReleaseStatus;
+use App\Models\ArtworkBackground;
 use App\Models\Release;
 use App\Models\User;
 use App\Support\Images\Graphic;
@@ -34,7 +35,7 @@ it('draws every template in every palette', function () {
 it('falls back to a font with Turkish letters for gothic titles', function () {
     expect(Graphic::fontFor('Hell Gate', 'gothic'))->toBe('gothic')
         ->and(Graphic::fontFor('Kirli Şehir', 'gothic'))->toBe('serif_black')
-        ->and(app(ArtworkMaker::class)->render('Işık', 'Gölge', 'skull', 'mono', null, 200))->not->toBeEmpty();
+        ->and(app(ArtworkMaker::class)->render('Işık', 'Gölge', 'gothic', 'mono', resource_path('images/backgrounds/city.jpg'), 200))->not->toBeEmpty();
 });
 
 it('opens the maker with a draft release filled in', function () {
@@ -55,14 +56,14 @@ it('previews and downloads a 3000 px cover', function () {
     expect(getimagesizefromstring($preview->getContent())[0])->toBe(720);
 
     $download = $this->post(route('panel.artwork.download'), artworkForm([
-        'template' => 'photo',
+        'template' => 'cinema',
         'photo' => UploadedFile::fake()->image('foto.jpg', 1200, 1200),
     ]));
     $download->assertOk()->assertHeader('Content-Disposition', 'attachment; filename="deniz-yilmaz-gece-yarisi-3000.jpg"');
     expect(getimagesizefromstring($download->getContent()))->toMatchArray([0 => 3000, 1 => 3000]);
 
-    $this->postJson(route('panel.artwork.preview'), artworkForm(['template' => 'yok', 'title' => '']))
-        ->assertUnprocessable()->assertJsonValidationErrors(['template', 'title']);
+    $this->postJson(route('panel.artwork.preview'), artworkForm(['template' => 'yok', 'title' => '', 'background' => 'lib:01JZZZZZZZZZZZZZZZZZZZZZZZ']))
+        ->assertUnprocessable()->assertJsonValidationErrors(['template', 'title', 'background']);
 });
 
 it('makes the cover of an editable release', function () {
@@ -87,4 +88,18 @@ it('does not touch releases that are not editable or not yours', function () {
 
         expect($release->fresh()->cover_media_id)->toBeNull();
     }
+});
+
+it('offers backgrounds from the admin library', function () {
+    Storage::disk('private')->put('artwork-backgrounds/yagmur.jpg', file_get_contents(resource_path('images/backgrounds/city.jpg')));
+    $background = ArtworkBackground::query()->create(['name' => 'Yağmur', 'path' => 'artwork-backgrounds/yagmur.jpg']);
+    $hidden = ArtworkBackground::query()->create(['name' => 'Gizli', 'path' => 'artwork-backgrounds/yagmur.jpg', 'is_active' => false]);
+
+    $this->get(route('panel.artwork.index'))->assertOk()->assertSee('Yağmur')->assertDontSee('Gizli')->assertSee('Gün batımı');
+    $this->get(route('panel.artwork.background', $background->ulid))->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+    $this->get(route('panel.artwork.background', $hidden->ulid))->assertNotFound();
+
+    $this->post(route('panel.artwork.preview'), artworkForm(['template' => 'headline', 'background' => 'lib:'.$background->ulid]))->assertOk();
+    $this->postJson(route('panel.artwork.preview'), artworkForm(['template' => 'headline', 'background' => 'lib:'.$hidden->ulid]))
+        ->assertJsonValidationErrors('background');
 });

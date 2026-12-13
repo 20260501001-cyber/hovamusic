@@ -5,12 +5,15 @@ namespace App\Http\Controllers\Panel;
 use App\Domain\Media\CoverProcessor;
 use App\Domain\Media\CoverRejected;
 use App\Domain\Plans\PlanGate;
+use App\Domain\Promo\ArtworkBackgrounds;
 use App\Domain\Promo\ArtworkMaker;
 use App\Domain\Releases\ReleaseValidator;
 use App\Enums\ReleaseStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Panel\ArtworkRequest;
+use App\Models\ArtworkBackground;
 use App\Models\Release;
+use App\Support\Images\Graphic;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -38,10 +41,13 @@ class ArtworkController extends Controller
             'defaults' => [
                 'title' => $selected?->title ?? '',
                 'artist' => $selected?->artistLine() ?: ($user->artists()->value('name') ?? ''),
-                'template' => 'gradient',
+                'template' => 'cinema',
+                'background' => 'sunset',
                 'palette' => 'night',
             ],
-            'templates' => collect(ArtworkMaker::TEMPLATES)->mapWithKeys(fn (string $key): array => [$key => __('artwork.templates.'.$key)])->all(),
+            'photoTemplates' => collect(ArtworkMaker::PHOTO_TEMPLATES)->mapWithKeys(fn (string $key): array => [$key => __('artwork.templates.'.$key)])->all(),
+            'graphicTemplates' => collect(ArtworkMaker::GRAPHIC_TEMPLATES)->mapWithKeys(fn (string $key): array => [$key => __('artwork.templates.'.$key)])->all(),
+            'backgrounds' => app(ArtworkBackgrounds::class)->options(),
             'palettes' => collect(ArtworkMaker::PALETTES)->keys()->mapWithKeys(fn (string $key): array => [$key => __('artwork.palettes.'.$key)])->all(),
         ]);
     }
@@ -57,13 +63,32 @@ class ArtworkController extends Controller
     /**
      * Şablon seçicideki örnek küçük resim.
      */
-    public function sample(string $template, ArtworkMaker $maker): Response
+    public function sample(string $template, ArtworkMaker $maker, ArtworkBackgrounds $backgrounds): Response
     {
         abort_unless(in_array($template, ArtworkMaker::TEMPLATES, true), 404);
 
-        $jpeg = $maker->render(__('artwork.sample.title'), __('artwork.sample.artist'), $template, ArtworkMaker::SAMPLE_PALETTES[$template], null, 240);
+        $sample = ArtworkMaker::SAMPLES[$template];
+        $photo = in_array($template, ArtworkMaker::PHOTO_TEMPLATES, true);
+        $jpeg = $maker->render(__('artwork.sample.title'), __('artwork.sample.artist'), $template, $photo ? 'night' : $sample, $photo ? $backgrounds->path($sample) : null, 240);
 
         return response($jpeg, 200, ['Content-Type' => 'image/jpeg', 'Cache-Control' => 'private, max-age=86400']);
+    }
+
+    /**
+     * Kütüphanedeki arka planın küçük resmi.
+     */
+    public function background(ArtworkBackground $background): Response
+    {
+        abort_unless($background->is_active, 404);
+        $path = $background->absolutePath();
+        abort_if($path === null, 404);
+
+        $thumb = Graphic::squareFromFile($path, 320);
+        abort_if($thumb === null, 404);
+        ob_start();
+        imagejpeg($thumb, null, 82);
+
+        return response((string) ob_get_clean(), 200, ['Content-Type' => 'image/jpeg', 'Cache-Control' => 'private, max-age=86400']);
     }
 
     public function download(ArtworkRequest $request, ArtworkMaker $maker): Response
@@ -125,7 +150,7 @@ class ArtworkController extends Controller
             (string) $request->validated('artist'),
             (string) $request->validated('template'),
             (string) $request->validated('palette'),
-            $request->photoPath(),
+            $request->backgroundPath(),
             $size,
         );
     }
