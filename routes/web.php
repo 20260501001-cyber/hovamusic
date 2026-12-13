@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\ReleaseArchiveController;
+use App\Http\Controllers\Admin\ReleasePostController;
 use App\Http\Controllers\Admin\SpotifyConnectController;
 use App\Http\Controllers\Admin\TaxFormDownloadController;
 use App\Http\Controllers\CookieConsentController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\LegalPageController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\Panel\AccountController;
 use App\Http\Controllers\Panel\ArtistController;
+use App\Http\Controllers\Panel\ArtworkController;
 use App\Http\Controllers\Panel\BillingProfileController;
 use App\Http\Controllers\Panel\DashboardController;
 use App\Http\Controllers\Panel\EarningsController;
@@ -135,6 +137,11 @@ Route::middleware(['auth', 'verified', 'account.active'])
         Route::post('paylasimlar/{split}/ret', [SplitController::class, 'decline'])->middleware('throttle:10,1')->name('splits.decline');
         Route::post('paylasimlar/{split}/bitir', [SplitController::class, 'end'])->middleware('throttle:10,1')->name('splits.end');
 
+        Route::get('kapak-olusturucu', [ArtworkController::class, 'index'])->name('artwork.index');
+        Route::get('kapak-olusturucu/sablon/{template}', [ArtworkController::class, 'sample'])->middleware('throttle:60,1')->name('artwork.sample');
+        Route::post('kapak-olusturucu/onizleme', [ArtworkController::class, 'preview'])->middleware('throttle:90,1')->name('artwork.preview');
+        Route::post('kapak-olusturucu/indir', [ArtworkController::class, 'download'])->middleware('throttle:20,1')->name('artwork.download');
+        Route::post('kapak-olusturucu/yayina', [ArtworkController::class, 'apply'])->middleware('throttle:10,1')->name('artwork.apply');
         Route::get('studyo', [StudioController::class, 'index'])->name('studio.index');
         Route::post('studyo/master', [StudioController::class, 'master'])->middleware('throttle:10,1')->name('studio.master');
         Route::post('studyo/mix', [StudioController::class, 'mix'])->middleware('throttle:10,1')->name('studio.mix');
@@ -173,6 +180,7 @@ Route::prefix(AdminPanelProvider::path())
     ->group(function (): void {
         Route::get('spotify/baglan', [SpotifyConnectController::class, 'redirect'])->middleware('throttle:10,1')->name('spotify.connect');
         Route::get('spotify/geri-donus', [SpotifyConnectController::class, 'callback'])->middleware('throttle:10,1')->name('spotify.callback');
+        Route::get('paylasim-gorseli/{release:ulid}/{format}', ReleasePostController::class)->middleware('throttle:60,1')->name('release-post');
     });
 
 // Admin indirmeleri: Filament dışında, aynı admin yolu altında, imzalı ve süreli.

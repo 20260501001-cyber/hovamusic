@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Releases\Pages;
 
 use App\Domain\Media\MediaUrl;
+use App\Filament\Pages\ReleasePostPage;
 use App\Filament\Resources\Releases\Actions\ReleaseActions;
 use App\Filament\Resources\Releases\ReleaseResource;
 use App\Models\MediaFile;
@@ -61,6 +62,10 @@ class ViewRelease extends ViewRecord
             ActionGroup::make([
                 EditAction::make()->label('Metadata\'yı düzenle'),
                 ReleaseActions::downloadAll(),
+                Action::make('post')
+                    ->label('Paylaşım görseli')
+                    ->icon('lucide-image')
+                    ->url(fn (): string => ReleasePostPage::getUrl(['yayin' => $this->record->ulid])),
                 ReleaseActions::assignIsrc(),
             ])->label('Diğer')->icon('lucide-ellipsis')->button()->color('gray'),
         ];

@@ -1,0 +1,387 @@
+<?php
+
+namespace App\Support\Images;
+
+use GdImage;
+use RuntimeException;
+
+/**
+ * Kapak ve paylaşım görselleri için GD çizim yardımcısı: RGB renkler, Archivo'nun
+ * sabit kesimleri, sığdırılan yazı, gradyan, yuvarlak köşeli, döndürülmüş ve
+ * gölgeli görsel yerleştirme. Renkler görselin içeriğidir (kullanıcının seçtiği
+ * palet); arayüz renkleri için tokenlar geçerlidir.
+ */
+final class Graphic
+{
+    public const FONTS = [
+        'regular' => 'Archivo-Regular.ttf',
+        'bold' => 'Archivo-Bold.ttf',
+        'condensed' => 'Archivo-CondensedBlack.ttf',
+        'expanded' => 'Archivo-ExpandedLight.ttf',
+    ];
+
+    public readonly GdImage $image;
+
+    /**
+     * @param  array{int, int, int}  $background
+     */
+    public function __construct(public readonly int $width, public readonly int $height, array $background = [0, 0, 0])
+    {
+        $this->image = self::blank($width, $height);
+        imagefilledrectangle($this->image, 0, 0, $width, $height, $this->color($background));
+    }
+
+    public static function fontPath(string $font): string
+    {
+        return resource_path('fonts/'.(self::FONTS[$font] ?? self::FONTS['regular']));
+    }
+
+    /**
+     * @param  array{int, int, int}  $rgb
+     * @param  float  $opacity  0 (saydam) – 1 (opak)
+     */
+    public function color(array $rgb, float $opacity = 1.0): int
+    {
+        return imagecolorallocatealpha($this->image, $rgb[0], $rgb[1], $rgb[2], (int) round(127 * (1 - max(0.0, min(1.0, $opacity)))));
+    }
+
+    /**
+     * @param  array{int, int, int}  $from
+     * @param  array{int, int, int}  $to
+     */
+    public function gradient(array $from, array $to, bool $diagonal = false): void
+    {
+        $steps = $diagonal ? $this->width + $this->height : $this->height;
+
+        for ($i = 0; $i < $steps; $i++) {
+            $t = $i / max(1, $steps - 1);
+            $color = $this->color(self::mix($from, $to, $t));
+
+            if ($diagonal) {
+                imageline($this->image, $i, 0, $i - $this->height, $this->height, $color);
+                imageline($this->image, $i + 1, 0, $i + 1 - $this->height, $this->height, $color);
+            } else {
+                imageline($this->image, 0, $i, $this->width, $i, $color);
+            }
+        }
+    }
+
+    /**
+     * Dikey saydamlık geçişi: $fromY'de saydam, $toY'de $maxOpacity.
+     *
+     * @param  array{int, int, int}  $rgb
+     */
+    public function fade(int $fromY, int $toY, array $rgb, float $maxOpacity): void
+    {
+        $span = max(1, $toY - $fromY);
+
+        for ($y = $fromY; $y < $toY; $y++) {
+            imageline($this->image, 0, $y, $this->width, $y, $this->color($rgb, $maxOpacity * (($y - $fromY) / $span)));
+        }
+    }
+
+    /**
+     * @param  array{int, int, int}  $rgb
+     */
+    public function rect(int $x1, int $y1, int $x2, int $y2, array $rgb, float $opacity = 1.0): void
+    {
+        imagefilledrectangle($this->image, $x1, $y1, $x2, $y2, $this->color($rgb, $opacity));
+    }
+
+    /**
+     * @param  array{int, int, int}  $rgb
+     */
+    public function circle(int $cx, int $cy, int $diameter, array $rgb, float $opacity = 1.0): void
+    {
+        imagefilledellipse($this->image, $cx, $cy, $diameter, $diameter, $this->color($rgb, $opacity));
+    }
+
+    /**
+     * @param  array{int, int, int}  $rgb
+     * @param  'left'|'center'|'right'  $align
+     */
+    public function text(string $text, int $x, int $baseline, float $size, string $font, array $rgb, string $align = 'left', float $opacity = 1.0): void
+    {
+        $width = $this->textWidth($text, $size, $font);
+        $x = match ($align) {
+            'center' => (int) round($x - $width / 2),
+            'right' => $x - $width,
+            default => $x,
+        };
+
+        imagettftext($this->image, $size, 0, $x, $baseline, $this->color($rgb, $opacity), self::fontPath($font), $text);
+    }
+
+    /**
+     * Satırları alt alta yazar; son satırın taban çizgisini döndürür.
+     *
+     * @param  list<string>  $lines
+     * @param  array{int, int, int}  $rgb
+     * @param  'left'|'center'|'right'  $align
+     */
+    public function lines(array $lines, int $x, int $baseline, float $size, string $font, array $rgb, string $align = 'left', float $leading = 1.05, float $opacity = 1.0): int
+    {
+        foreach ($lines as $i => $line) {
+            $this->text($line, $x, (int) round($baseline + $i * $size * $leading * 1.333), $size, $font, $rgb, $align, $opacity);
+        }
+
+        return (int) round($baseline + (count($lines) - 1) * $size * $leading * 1.333);
+    }
+
+    /**
+     * Satır yüksekliği (piksel) — punto değerinden.
+     */
+    public static function lineHeight(float $size, float $leading = 1.05): float
+    {
+        return $size * $leading * 1.333;
+    }
+
+    public function textWidth(string $text, float $size, string $font): int
+    {
+        $box = imagettfbbox($size, 0, self::fontPath($font), $text);
+
+        return $box === false ? 0 : abs($box[2] - $box[0]);
+    }
+
+    /**
+     * Metni en fazla $maxLines satıra bölüp genişliğe sığan en büyük puntoyu bulur.
+     *
+     * @return array{float, list<string>}
+     */
+    public function fit(string $text, string $font, int $maxWidth, float $maxSize, float $minSize, int $maxLines = 2): array
+    {
+        $text = trim(preg_replace('/\s+/u', ' ', $text) ?? $text);
+
+        for ($size = $maxSize; $size > $minSize; $size *= 0.94) {
+            $lines = $this->wrap($text, $size, $font, $maxWidth);
+
+            if (count($lines) <= $maxLines && max(array_map(fn (string $line): int => $this->textWidth($line, $size, $font), $lines)) <= $maxWidth) {
+                return [$size, $lines];
+            }
+        }
+
+        $lines = $this->wrap($text, $minSize, $font, $maxWidth);
+
+        if (count($lines) > $maxLines) {
+            $lines = array_slice($lines, 0, $maxLines);
+            $lines[$maxLines - 1] = rtrim(mb_substr($lines[$maxLines - 1], 0, max(1, mb_strlen($lines[$maxLines - 1]) - 1))).'…';
+        }
+
+        foreach ($lines as $i => $line) {
+            while (mb_strlen($line) > 1 && $this->textWidth($line, $minSize, $font) > $maxWidth) {
+                $line = rtrim(mb_substr($line, 0, -2)).'…';
+            }
+
+            $lines[$i] = $line;
+        }
+
+        return [$minSize, $lines];
+    }
+
+    /**
+     * Dosyadaki görseli kare kırpıp verilen kutuya yerleştirir.
+     */
+    public function placeCover(string $path, int $x, int $y, int $size): bool
+    {
+        $square = self::squareFromFile($path, $size);
+
+        if ($square === null) {
+            return false;
+        }
+
+        imagecopy($this->image, $square, $x, $y, 0, 0, $size, $size);
+
+        return true;
+    }
+
+    /**
+     * Kare görseli yuvarlak köşeli, döndürülmüş ve gölgeli yerleştirir; merkez ($cx, $cy).
+     */
+    public function placeCard(GdImage $square, int $cx, int $cy, int $size, int $radius, float $angle, float $shadowOpacity = 0.6): void
+    {
+        $card = self::blank($size, $size, transparent: true);
+        imagecopyresampled($card, $square, 0, 0, 0, 0, $size, $size, imagesx($square), imagesy($square));
+        self::roundCorners($card, $radius);
+
+        $this->shadow($cx, $cy + (int) round($size * 0.025), $size, $angle, $shadowOpacity);
+        $this->pasteRotated($card, $cx, $cy, $angle);
+    }
+
+    public function png(): string
+    {
+        ob_start();
+        imagepng($this->image, null, 6);
+
+        return (string) ob_get_clean();
+    }
+
+    public function jpeg(int $quality = 90): string
+    {
+        ob_start();
+        imagejpeg($this->image, null, $quality);
+
+        return (string) ob_get_clean();
+    }
+
+    /**
+     * Dosyadan kare kırpılmış görsel; okunamazsa null.
+     */
+    public static function squareFromFile(string $path, int $size): ?GdImage
+    {
+        $data = @file_get_contents($path);
+        $source = $data !== false ? @imagecreatefromstring($data) : false;
+
+        if ($source === false) {
+            return null;
+        }
+
+        $side = min(imagesx($source), imagesy($source));
+        $square = self::blank($size, $size);
+        imagecopyresampled($square, $source, 0, 0, intdiv(imagesx($source) - $side, 2), intdiv(imagesy($source) - $side, 2), $size, $size, $side, $side);
+
+        return $square;
+    }
+
+    /**
+     * @param  array{int, int, int}  $from
+     * @param  array{int, int, int}  $to
+     * @return array{int, int, int}
+     */
+    public static function mix(array $from, array $to, float $t): array
+    {
+        return [
+            (int) round($from[0] + ($to[0] - $from[0]) * $t),
+            (int) round($from[1] + ($to[1] - $from[1]) * $t),
+            (int) round($from[2] + ($to[2] - $from[2]) * $t),
+        ];
+    }
+
+    /**
+     * Kartın altına yumuşak gölge: gri tonlu maske bulanıklaştırılıp döndürülür,
+     * koyuluğu saydamlık olarak siyaha uygulanır.
+     */
+    private function shadow(int $cx, int $cy, int $size, float $angle, float $opacity): void
+    {
+        $scale = 6;
+        $pad = (int) round($size * 0.14);
+        $full = $size + 2 * $pad;
+        $small = max(8, intdiv($full, $scale));
+        $mask = imagecreatetruecolor($small, $small);
+        imagefilledrectangle($mask, 0, 0, $small, $small, imagecolorallocate($mask, 255, 255, 255));
+        $inset = (int) round($pad / $scale);
+        imagefilledrectangle($mask, $inset, $inset, $small - $inset, $small - $inset, imagecolorallocate($mask, 0, 0, 0));
+
+        for ($i = 0; $i < 14; $i++) {
+            imagefilter($mask, IMG_FILTER_GAUSSIAN_BLUR);
+        }
+
+        $mask = imagescale($mask, $full, $full, IMG_BICUBIC) ?: $mask;
+        $mask = $angle == 0.0 ? $mask : (imagerotate($mask, $angle, imagecolorallocate($mask, 255, 255, 255)) ?: $mask);
+        $width = imagesx($mask);
+        $height = imagesy($mask);
+        $left = $cx - intdiv($width, 2);
+        $top = $cy - intdiv($height, 2);
+
+        for ($y = 0; $y < $height; $y++) {
+            for ($x = 0; $x < $width; $x++) {
+                $dark = 1 - (imagecolorat($mask, $x, $y) & 0xFF) / 255;
+
+                if ($dark > 0.01) {
+                    imagesetpixel($this->image, $left + $x, $top + $y, $this->color([0, 0, 0], $dark * $opacity));
+                }
+            }
+        }
+    }
+
+    private function pasteRotated(GdImage $layer, int $cx, int $cy, float $angle): void
+    {
+        $rotated = $angle == 0.0 ? $layer : imagerotate($layer, $angle, imagecolorallocatealpha($layer, 0, 0, 0, 127));
+
+        if ($rotated === false) {
+            throw new RuntimeException('Görsel döndürülemedi.');
+        }
+
+        imagealphablending($rotated, false);
+        imagesavealpha($rotated, true);
+        imagecopy($this->image, $rotated, $cx - intdiv(imagesx($rotated), 2), $cy - intdiv(imagesy($rotated), 2), 0, 0, imagesx($rotated), imagesy($rotated));
+    }
+
+    private static function blank(int $width, int $height, bool $transparent = false): GdImage
+    {
+        $image = imagecreatetruecolor(max(1, $width), max(1, $height));
+
+        if ($image === false) {
+            throw new RuntimeException('Görsel oluşturulamadı.');
+        }
+
+        if ($transparent) {
+            imagealphablending($image, false);
+            imagesavealpha($image, true);
+            imagefilledrectangle($image, 0, 0, $width, $height, imagecolorallocatealpha($image, 0, 0, 0, 127));
+        }
+
+        imagealphablending($image, true);
+
+        return $image;
+    }
+
+    /**
+     * Köşeleri kenar yumuşatmalı olarak saydamlaştırır.
+     */
+    private static function roundCorners(GdImage $image, int $radius): void
+    {
+        $width = imagesx($image);
+        $height = imagesy($image);
+        imagealphablending($image, false);
+        imagesavealpha($image, true);
+
+        foreach ([[0, 0], [$width - $radius, 0], [0, $height - $radius], [$width - $radius, $height - $radius]] as [$ox, $oy]) {
+            $centerX = $ox === 0 ? $radius : $width - $radius;
+            $centerY = $oy === 0 ? $radius : $height - $radius;
+
+            for ($y = $oy; $y < $oy + $radius; $y++) {
+                for ($x = $ox; $x < $ox + $radius; $x++) {
+                    $distance = sqrt(($x + 0.5 - $centerX) ** 2 + ($y + 0.5 - $centerY) ** 2);
+                    $coverage = max(0.0, min(1.0, $radius - $distance + 0.5));
+
+                    if ($coverage >= 1.0) {
+                        continue;
+                    }
+
+                    $rgba = imagecolorat($image, $x, $y);
+                    $alpha = ($rgba >> 24) & 0x7F;
+                    $newAlpha = (int) round(127 - (127 - $alpha) * $coverage);
+                    imagesetpixel($image, $x, $y, imagecolorallocatealpha($image, ($rgba >> 16) & 0xFF, ($rgba >> 8) & 0xFF, $rgba & 0xFF, $newAlpha));
+                }
+            }
+        }
+
+        imagealphablending($image, true);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function wrap(string $text, float $size, string $font, int $maxWidth): array
+    {
+        $lines = [];
+        $current = '';
+
+        foreach (preg_split('/\s+/u', $text) ?: [] as $word) {
+            $candidate = $current === '' ? $word : $current.' '.$word;
+
+            if ($current !== '' && $this->textWidth($candidate, $size, $font) > $maxWidth) {
+                $lines[] = $current;
+                $current = $word;
+            } else {
+                $current = $candidate;
+            }
+        }
+
+        if ($current !== '') {
+            $lines[] = $current;
+        }
+
+        return $lines === [] ? [''] : $lines;
+    }
+}

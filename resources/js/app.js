@@ -1,4 +1,5 @@
 import './uploads';
+import './artwork';
 
 document.addEventListener('click', (event) => {
     if (event.target.closest('[data-cookie-settings]')) {
