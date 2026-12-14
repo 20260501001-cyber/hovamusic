@@ -138,6 +138,7 @@ Route::middleware(['auth', 'verified', 'account.active'])
         Route::post('paylasimlar/{split}/bitir', [SplitController::class, 'end'])->middleware('throttle:10,1')->name('splits.end');
 
         Route::get('kapak-olusturucu', [ArtworkController::class, 'index'])->name('artwork.index');
+        Route::get('kapak-olusturucu/arka-plan/{background:ulid}', [ArtworkController::class, 'background'])->middleware('throttle:120,1')->name('artwork.background');
         Route::get('kapak-olusturucu/sablon/{template}', [ArtworkController::class, 'sample'])->middleware('throttle:60,1')->name('artwork.sample');
         Route::post('kapak-olusturucu/onizleme', [ArtworkController::class, 'preview'])->middleware('throttle:90,1')->name('artwork.preview');
         Route::post('kapak-olusturucu/indir', [ArtworkController::class, 'download'])->middleware('throttle:20,1')->name('artwork.download');

@@ -28,27 +28,52 @@
                 <div class="hm-card__head">
                     <h2 id="kapak-sablon" class="hm-h3">{{ __('artwork.fields.template') }}</h2>
                 </div>
-                <div class="hm-card__body grid gap-4">
-                    <fieldset class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                        <legend class="hm-sr">{{ __('artwork.fields.template') }}</legend>
-                        @foreach ($templates as $key => $label)
+                <div class="hm-card__body grid gap-5">
+                    @foreach ([['photo', __('artwork.groups.photo'), $photoTemplates], ['graphic', __('artwork.groups.graphic'), $graphicTemplates]] as [$group, $legend, $options])
+                        <fieldset class="grid gap-3">
+                            <legend class="hm-label">{{ $legend }}</legend>
+                            <div class="grid grid-cols-3 gap-3 sm:grid-cols-6">
+                                @foreach ($options as $key => $label)
+                                    <div class="hm-choice">
+                                        <input type="radio" id="sablon-{{ $key }}" name="template" value="{{ $key }}" class="hm-choice__input" @checked(old('template', $defaults['template']) === $key)>
+                                        <label for="sablon-{{ $key }}" class="hm-choice__label">
+                                            <img src="{{ route('panel.artwork.sample', $key) }}" alt="" width="240" height="240" loading="lazy" class="block aspect-square w-full rounded-sm">
+                                            <span class="hm-choice__title">{{ $label }}</span>
+                                        </label>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </fieldset>
+                    @endforeach
+                </div>
+            </section>
+
+            <section class="hm-card" aria-labelledby="kapak-arka">
+                <div class="hm-card__head">
+                    <h2 id="kapak-arka" class="hm-h3">{{ __('artwork.fields.background') }}</h2>
+                    <p class="hm-muted m-0 text-sm">{{ __('artwork.background_help') }}</p>
+                </div>
+                <div class="hm-card__body grid gap-5">
+                    <fieldset class="grid grid-cols-3 gap-3 sm:grid-cols-6">
+                        <legend class="hm-sr">{{ __('artwork.fields.background') }}</legend>
+                        @foreach ($backgrounds as $background)
                             <div class="hm-choice">
-                                <input type="radio" id="sablon-{{ $key }}" name="template" value="{{ $key }}" class="hm-choice__input" @checked(old('template', $defaults['template']) === $key)>
-                                <label for="sablon-{{ $key }}" class="hm-choice__label">
-                                    <img src="{{ route('panel.artwork.sample', $key) }}" alt="" width="240" height="240" loading="lazy" class="block aspect-square w-full rounded-sm">
-                                    <span class="hm-choice__title">{{ $label }}</span>
+                                <input type="radio" id="arka-{{ $loop->index }}" name="background" value="{{ $background['key'] }}" class="hm-choice__input" @checked(old('background', $defaults['background']) === $background['key'])>
+                                <label for="arka-{{ $loop->index }}" class="hm-choice__label">
+                                    <img src="{{ $background['thumb'] }}" alt="" width="160" height="160" loading="lazy" class="block aspect-square w-full rounded-sm">
+                                    <span class="hm-choice__title">{{ $background['label'] }}</span>
                                 </label>
                             </div>
                         @endforeach
                     </fieldset>
 
                     <div class="hm-form-grid hm-form-grid--2">
-                        <x-ui.select name="palette" :label="__('artwork.fields.palette')" :options="$palettes" :selected="$defaults['palette']" />
                         <div class="hm-field">
                             <label for="kapak-foto" class="hm-label">{{ __('artwork.fields.photo') }}<span class="hm-label__optional"> · {{ __('ui.optional') }}</span></label>
                             <input id="kapak-foto" type="file" name="photo" accept="image/jpeg,image/png,image/webp" class="hm-input" aria-describedby="kapak-foto-help">
                             <p id="kapak-foto-help" class="hm-field__help">{{ __('artwork.photo_help') }}</p>
                         </div>
+                        <x-ui.select name="palette" :label="__('artwork.fields.palette')" :options="$palettes" :selected="$defaults['palette']" :help="__('artwork.palette_help')" />
                     </div>
                 </div>
             </section>

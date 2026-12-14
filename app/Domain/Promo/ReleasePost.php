@@ -6,9 +6,10 @@ use App\Support\Images\Graphic;
 use GdImage;
 
 /**
- * Instagram için "OUT NOW" paylaşım görseli: siyah zemin, ortada hafif döndürülmüş
- * yuvarlak köşeli kapak, sol üstte şirket adı, sağ üstte logo, altta yayın adı,
- * sanatçı ve mağaza adları.
+ * Instagram için "OUT NOW" paylaşım görseli: siyah zemin, sol üstte şirket adı,
+ * sağ üstte logo ve alan adı, ortada hafif döndürülmüş yuvarlak köşeli kapak,
+ * sol altta yayın adı ve sanatçı, sağ altta "OUT NOW" ve mağaza logoları.
+ * Ölçüler 1080 px genişliğe göredir; dikey biçimlerde alt kısım alta sabitlenir.
  */
 class ReleasePost
 {
@@ -18,13 +19,9 @@ class ReleasePost
         'story' => [1080, 1920],
     ];
 
-    public const STORES = 'Spotify  ·  Apple Music  ·  YouTube  ·  TIDAL  ·  Deezer';
-
     private const BG = [0, 0, 0];
 
-    private const INK = [242, 241, 239];
-
-    private const MUTED = [160, 158, 168];
+    private const INK = [255, 255, 255];
 
     /** Logo dosyasında "H" harfinin kutusu (512 px kare görsel). */
     private const LOGO_GLYPH = [172, 169, 158, 173];
@@ -34,81 +31,62 @@ class ReleasePost
         [$width, $height] = self::FORMATS[$format] ?? self::FORMATS['square'];
         $u = $width / 1080;
         $g = new Graphic($width, $height, self::BG);
-        $cover = $coverPath !== null ? Graphic::squareFromFile($coverPath, 1200) : null;
-        $story = $format === 'story';
 
-        if ($cover !== null) {
-            $this->glow($g, $cover);
-        }
+        $g->text($company, $this->px(95, $u), $this->px(90, $u), $this->pt(30, $u), 'semibold', self::INK);
+        $logoHeight = $this->px(86, $u);
+        $logoRight = $this->px(1020, $u);
+        $logoWidth = $this->logo($g, $logoRight, $this->px(20, $u), $logoHeight);
+        $g->text('hovamusic.com', $logoRight - intdiv($logoWidth, 2), $this->px(136, $u), $this->pt(21, $u), 'regular', self::INK, 'center');
 
-        $margin = (int) round(72 * $u);
-        $g->text($company, $margin, (int) round(86 * $u), 22 * $u, 'bold', self::INK);
-        $this->logo($g, $width - $margin, (int) round(34 * $u), (int) round(62 * $u));
-        $g->text('hovamusic.com', $width - $margin + (int) round(8 * $u), (int) round(128 * $u), 13.5 * $u, 'regular', self::INK, 'right');
+        [$cardSize, $cardY] = match ($format) {
+            'portrait' => [760, 600],
+            'story' => [900, 860],
+            default => [708, 540],
+        };
+        $cover = $coverPath !== null ? Graphic::squareFromFile($coverPath, 1400) : null;
+        $g->placeCard($cover ?? $this->placeholder(), $this->px(560, $u), $this->px($cardY, $u), $this->px($cardSize, $u), $this->px($cardSize * 0.036, $u), 5.0, 0.55);
 
-        $cardSize = (int) round(($story ? 800 : ($format === 'portrait' ? 720 : 640)) * $u);
-        $cardY = (int) round($story ? $height * 0.42 : ($format === 'portrait' ? $height * 0.45 : $height * 0.47));
-        $g->placeCard($cover ?? $this->placeholder(), intdiv($width, 2), $cardY, $cardSize, (int) round($cardSize * 0.045), 5.0);
-
-        if ($story) {
-            $this->storyFooter($g, $title, $artist, $u);
-        } else {
-            $this->footer($g, $title, $artist, $u, $margin);
-        }
+        $this->footer($g, $title, $artist, $u);
 
         return $g->png();
     }
 
-    private function footer(Graphic $g, string $title, string $artist, float $u, int $margin): void
+    private function footer(Graphic $g, string $title, string $artist, float $u): void
     {
-        $bottom = $g->height - (int) round(26 * $u);
-        $right = $g->width - (int) round(24 * $u);
+        $bottom = $g->height;
+        $right = $this->px(1052, $u);
 
-        $g->text('OUT NOW', $right, $bottom - (int) round(62 * $u), 66 * $u, 'bold', self::INK, 'right');
-        $g->text(self::STORES, $right, $bottom, 12.5 * $u, 'bold', self::INK, 'right', 0.92);
+        $outNow = 'OUT NOW';
+        $outWidth = $this->px(440, $u);
+        $outSize = $this->pt(100, $u);
 
-        $left = (int) round(52 * $u);
-        $titleWidth = (int) round($g->width - $left - $g->textWidth('OUT NOW', 66 * $u, 'bold') - 70 * $u);
-        [$size, $lines] = $g->fit($title, 'bold', max(200, $titleWidth), 36 * $u, 20 * $u, 1);
-        $g->text($lines[0], $left, $bottom - (int) round(50 * $u), $size, 'bold', self::INK);
-        $this->artistLine($g, $artist, $left, $bottom - (int) round(4 * $u), 19 * $u, $titleWidth);
-    }
+        while ($g->textWidth($outNow, $outSize, 'black') > $outWidth) {
+            $outSize *= 0.98;
+        }
 
-    private function storyFooter(Graphic $g, string $title, string $artist, float $u): void
-    {
-        $center = intdiv($g->width, 2);
-        $top = (int) round($g->height * 0.42 + 560 * $u);
-        [$size, $lines] = $g->fit($title, 'bold', (int) round(900 * $u), 54 * $u, 28 * $u, 2);
-        $last = $g->lines($lines, $center, $top, $size, 'bold', self::INK, 'center');
-        [$artistSize, $artistLines] = $g->fit($artist, 'regular', (int) round(860 * $u), 30 * $u, 18 * $u, 1);
-        $g->text($artistLines[0], $center, $last + (int) round(64 * $u), $artistSize, 'regular', self::MUTED, 'center');
+        $g->text($outNow, $right, $bottom - $this->px(78, $u), $outSize, 'black', self::INK, 'right');
+        $storesWidth = $g->textWidth($outNow, $outSize, 'black');
+        $storesHeight = (int) round($storesWidth * 96 / 1233);
+        $g->layerFile(resource_path('images/stores-row.png'), $right - $storesWidth, $bottom - $this->px(54, $u) + intdiv($this->px(30, $u) - $storesHeight, 2), $storesWidth, $storesHeight);
 
-        $g->text('OUT NOW', $center, $g->height - (int) round(170 * $u), 86 * $u, 'bold', self::INK, 'center');
-        $g->text(self::STORES, $center, $g->height - (int) round(100 * $u), 16 * $u, 'bold', self::INK, 'center', 0.92);
+        $left = $this->px(70, $u);
+        $maxWidth = $right - $storesWidth - $this->px(50, $u) - $left;
+        [$titleSize, $titleLines] = $g->fit($title, 'bold', $maxWidth, $this->pt(66, $u), $this->pt(36, $u), 1);
+        $g->text($titleLines[0], $left, $bottom - $this->px(78, $u), $titleSize, 'bold', self::INK);
+        [$artistSize, $artistLines] = $g->fit($artist, 'regular', $maxWidth, $this->pt(38, $u), $this->pt(24, $u), 1);
+        $g->text($artistLines[0], $left, $bottom - $this->px(32, $u), $artistSize, 'regular', self::INK);
     }
 
     /**
-     * Lucide "user" simgesinin sade karşılığı + sanatçı adı.
+     * Logodaki "H" harfini beyaz olarak çizer; genişliği döndürür.
      */
-    private function artistLine(Graphic $g, string $artist, int $x, int $baseline, float $size, int $maxWidth): void
-    {
-        $px = $size * 1.333;
-        $iconCenter = (int) round($x + $px * 0.42);
-        $g->circle($iconCenter, (int) round($baseline - $px * 0.88), (int) round($px * 0.62), self::INK, 0.85);
-        imagefilledarc($g->image, $iconCenter, (int) round($baseline + $px * 0.02), (int) round($px * 0.95), (int) round($px * 0.85), 180, 360, $g->color(self::INK, 0.85), IMG_ARC_PIE);
-
-        $textX = (int) round($x + $px * 1.2);
-        [$fitted, $lines] = $g->fit($artist, 'regular', max(120, $maxWidth - ($textX - $x)), $size, $size * 0.7, 1);
-        $g->text($lines[0], $textX, $baseline, $fitted, 'regular', self::INK);
-    }
-
-    private function logo(Graphic $g, int $right, int $top, int $height): void
+    private function logo(Graphic $g, int $right, int $top, int $height): int
     {
         $data = @file_get_contents(public_path('images/hova-music-logo.png'));
         $source = $data !== false ? @imagecreatefromstring($data) : false;
 
         if ($source === false) {
-            return;
+            return 0;
         }
 
         [$sx, $sy, $sw, $sh] = self::LOGO_GLYPH;
@@ -127,23 +105,21 @@ class ReleasePost
                 }
             }
         }
+
+        return $width;
+    }
+
+    private function px(float $value, float $u): int
+    {
+        return (int) round($value * $u);
     }
 
     /**
-     * Kapağın renklerinden çok hafif bir zemin ışığı.
+     * Piksel yüksekliğini GD puntosuna çevirir.
      */
-    private function glow(Graphic $g, GdImage $cover): void
+    private function pt(float $pixels, float $u): float
     {
-        $tiny = imagecreatetruecolor(48, 48);
-        imagecopyresampled($tiny, $cover, 0, 0, 0, 0, 48, 48, imagesx($cover), imagesy($cover));
-
-        for ($i = 0; $i < 12; $i++) {
-            imagefilter($tiny, IMG_FILTER_GAUSSIAN_BLUR);
-        }
-
-        imagefilter($tiny, IMG_FILTER_BRIGHTNESS, -70);
-        $layer = imagescale($tiny, $g->width, $g->height, IMG_BICUBIC) ?: $tiny;
-        imagecopymerge($g->image, $layer, 0, 0, 0, 0, $g->width, $g->height, 22);
+        return $pixels * $u / 1.333;
     }
 
     private function placeholder(): GdImage

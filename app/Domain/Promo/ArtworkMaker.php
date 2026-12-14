@@ -13,13 +13,22 @@ class ArtworkMaker
 {
     public const SIZE = 3000;
 
-    public const TEMPLATES = ['gradient', 'minimal', 'sun', 'rings', 'type', 'split', 'photo', 'skull', 'skull_smoke', 'cigarette', 'grunge', 'flames'];
+    /** Arka plan fotoğrafı üzerine yazı düzenleri. */
+    public const PHOTO_TEMPLATES = ['cinema', 'headline', 'gothic', 'poster', 'clean'];
 
-    /** Şablon küçük resimlerinde kullanılan paletler. */
-    public const SAMPLE_PALETTES = [
-        'gradient' => 'night', 'minimal' => 'sunset', 'sun' => 'ocean', 'rings' => 'pastel',
-        'type' => 'neon', 'split' => 'sand', 'photo' => 'forest',
-        'skull' => 'mono', 'skull_smoke' => 'night', 'cigarette' => 'mono', 'grunge' => 'sand', 'flames' => 'mono',
+    /** Düz renk/grafik şablonlar. */
+    public const GRAPHIC_TEMPLATES = ['gradient', 'minimal', 'sun', 'rings', 'type', 'split'];
+
+    public const TEMPLATES = [...self::PHOTO_TEMPLATES, ...self::GRAPHIC_TEMPLATES];
+
+    private const WHITE = [255, 255, 255];
+
+    private const BLACK = [0, 0, 0];
+
+    /** Şablon küçük resimlerinde kullanılan palet ve arka planlar. */
+    public const SAMPLES = [
+        'cinema' => 'sunset', 'headline' => 'synthwave', 'gothic' => 'mountains', 'poster' => 'city', 'clean' => 'bokeh',
+        'gradient' => 'night', 'minimal' => 'sunset', 'sun' => 'ocean', 'rings' => 'pastel', 'type' => 'neon', 'split' => 'sand',
     ];
 
     /** @var array<string, array{bg: array{int, int, int}, bg2: array{int, int, int}, ink: array{int, int, int}, accent: array{int, int, int}}> */
@@ -36,11 +45,30 @@ class ArtworkMaker
 
     private float $u = 1.0;
 
-    public function render(string $title, string $artist, string $template, string $palette, ?string $photoPath = null, int $size = self::SIZE): string
+    /**
+     * @param  string|null  $backgroundPath  Fotoğraflı düzenlerde arka plan dosyası.
+     */
+    public function render(string $title, string $artist, string $template, string $palette, ?string $backgroundPath = null, int $size = self::SIZE): string
     {
         $p = self::PALETTES[$palette] ?? self::PALETTES['night'];
         $this->u = $size / 1000;
         $g = new Graphic($size, $size, $p['bg']);
+
+        if (in_array($template, self::PHOTO_TEMPLATES, true)) {
+            if ($backgroundPath === null || ! $g->placeCover($backgroundPath, 0, 0, $size)) {
+                $g->gradient($p['bg'], $p['bg2'], diagonal: true);
+            }
+
+            match ($template) {
+                'headline' => $this->headline($g, $title, $artist),
+                'gothic' => $this->gothic($g, $title, $artist),
+                'poster' => $this->poster($g, $title, $artist),
+                'clean' => $this->clean($g, $title, $artist),
+                default => $this->cinema($g, $title, $artist),
+            };
+
+            return $g->jpeg(92);
+        }
 
         match ($template) {
             'minimal' => $this->minimal($g, $p, $title, $artist),
@@ -48,12 +76,6 @@ class ArtworkMaker
             'rings' => $this->rings($g, $p, $title, $artist),
             'type' => $this->type($g, $p, $title, $artist),
             'split' => $this->split($g, $p, $title, $artist),
-            'photo' => $this->photo($g, $p, $title, $artist, $photoPath),
-            'skull' => $this->skull($g, $p, $title, $artist),
-            'skull_smoke' => $this->skullSmoke($g, $p, $title, $artist),
-            'cigarette' => $this->cigarette($g, $p, $title, $artist),
-            'grunge' => $this->grunge($g, $p, $title, $artist),
-            'flames' => $this->flames($g, $p, $title, $artist),
             default => $this->gradient($g, $p, $title, $artist),
         };
 
@@ -179,203 +201,106 @@ class ArtworkMaker
     }
 
     /**
-     * @param  array<string, array{int, int, int}>  $p
+     * Sinematik: altta harf aralıklı büyük başlık ve sanatçı, alttan koyulaşma.
      */
-    private function photo(Graphic $g, array $p, string $title, string $artist, ?string $photoPath): void
+    private function cinema(Graphic $g, string $title, string $artist): void
     {
-        if ($photoPath === null || ! $g->placeCover($photoPath, 0, 0, $g->width)) {
-            $g->gradient($p['bg'], $p['bg2'], diagonal: true);
-        }
+        $g->fade($this->x(560), $g->height, self::BLACK, 0.78);
+        $upper = mb_strtoupper($title, 'UTF-8');
+        $tracking = 0.55;
+        $size = $this->pt(78);
 
-        $g->fade($this->x(520), $g->height, [0, 0, 0], 0.78);
-        [$size, $lines] = $g->fit($title, 'bold', $this->x(860), $this->pt(96), $this->pt(40), 2);
-        $height = (count($lines) - 1) * Graphic::lineHeight($size, 1.0);
-        $last = $g->lines($lines, $this->x(70), (int) round($this->x(850) - $height), $size, 'bold', [255, 255, 255], leading: 1.0);
-        [$artistSize, $artistLines] = $g->fit($artist, 'regular', $this->x(860), $this->pt(32), $this->pt(18), 1);
-        $g->text($artistLines[0], $this->x(72), $last + $this->x(76), $artistSize, 'regular', [255, 255, 255], opacity: 0.9);
-    }
-
-    /**
-     * Koyu zemin: paletin zemin rengi siyaha yaklaştırılır, kir ve kenar gölgesi eklenir.
-     *
-     * @param  array<string, array{int, int, int}>  $p
-     */
-    private function darkGround(Graphic $g, array $p, float $depth = 0.65): void
-    {
-        $base = Graphic::mix($p['bg'], [0, 0, 0], $depth);
-        $g->gradient(Graphic::mix($base, $p['bg2'], 0.12), $base);
-        $g->cover('grime');
-        $g->vignette(0.75);
-    }
-
-    /**
-     * Kurukafa: tek renk baskı kurukafa, harf aralıklı sanatçı, gotik başlık.
-     *
-     * @param  array<string, array{int, int, int}>  $p
-     */
-    private function skull(Graphic $g, array $p, string $title, string $artist): void
-    {
-        $this->darkGround($g, $p);
-        $g->cracks(crc32($title), 4, $p['ink'], 0.28, $this->u);
-        $g->glow($this->x(500), $this->x(470), $this->x(820), $p['accent'], 0.22);
-        $g->layer('skull', $this->x(180), $this->x(140), $this->x(640), $this->x(640), $p['ink']);
-
-        [$artistSize, $artistLines] = $g->fit($artist, 'serif', $this->x(620), $this->pt(26), $this->pt(15), 1);
-        $g->tracked($artistLines[0], $this->x(500), $this->x(105), $artistSize, 'serif', $p['ink'], 'center', 0.55, 0.9);
-
-        $font = Graphic::fontFor($title, 'gothic');
-        [$size, $lines] = $g->fit($title, $font, $this->x(880), $this->pt(118), $this->pt(44), 2);
-        $height = (count($lines) - 1) * Graphic::lineHeight($size, 0.95);
-        $g->lines($lines, $this->x(500), (int) round($this->x(920) - $height), $size, $font, $p['ink'], 'center', 0.95);
-        $g->cover('dust');
-    }
-
-    /**
-     * Sigaralı kurukafa: ağzında yanan sigara, yükselen duman.
-     *
-     * @param  array<string, array{int, int, int}>  $p
-     */
-    private function skullSmoke(Graphic $g, array $p, string $title, string $artist): void
-    {
-        $this->darkGround($g, $p, 0.55);
-        $g->glow($this->x(480), $this->x(600), $this->x(900), $p['accent'], 0.3);
-
-        $box = ['x' => 150, 'y' => 250, 'size' => 620];
-        $g->layer('skull', $this->x($box['x']), $this->x($box['y']), $this->x($box['size']), $this->x($box['size']), $p['ink']);
-
-        $ember = $this->lit($g, $box['x'] + $box['size'] * 0.6, $box['y'] + $box['size'] * 0.745, 430, 14.0);
-        $g->layer('smoke', $this->x($ember[0] - 190), $this->x($ember[1] - 600), $this->x(380), $this->x(608));
-
-        [$size, $lines] = $g->fit($title, 'serif_black', $this->x(880), $this->pt(96), $this->pt(40), 2);
-        $g->lines($lines, $this->x(500), $this->x(150), $size, 'serif_black', $p['ink'], 'center', 0.95);
-        [$artistSize, $artistLines] = $g->fit($artist, 'serif', $this->x(700), $this->pt(26), $this->pt(15), 1);
-        $g->tracked($artistLines[0], $this->x(500), $this->x(955), $artistSize, 'serif', $p['ink'], 'center', 0.55, 0.9);
-        $g->cover('dust');
-    }
-
-    /**
-     * Duman: çaprazda yanan sigara, bütün kapağa yayılan duman, aralıklı başlık.
-     *
-     * @param  array<string, array{int, int, int}>  $p
-     */
-    private function cigarette(Graphic $g, array $p, string $title, string $artist): void
-    {
-        $this->darkGround($g, $p, 0.7);
-        $ember = $this->lit($g, 140, 690, 640, 24.0);
-        $g->layer('smoke', $this->x($ember[0] - 290), $this->x($ember[1] - 930), $this->x(580), $this->x(928));
-
-        $upper = mb_strtoupper($title);
-        $tracking = 0.6;
-        $size = $this->pt(70);
-
-        while ($size > $this->pt(26) && $g->trackedWidth($upper, $size, 'serif', $tracking) > $this->x(880)) {
-            $size *= 0.94;
+        while ($size > $this->pt(30) && $g->trackedWidth($upper, $size, 'serif', $tracking) > $this->x(880)) {
+            $size *= 0.95;
         }
 
         if ($g->trackedWidth($upper, $size, 'serif', $tracking) > $this->x(880)) {
-            [$size, $lines] = $g->fit($upper, 'serif', $this->x(880), $size, $this->pt(22), 2);
-            $g->lines($lines, $this->x(500), $this->x(845), $size, 'serif', $p['ink'], 'center');
+            [$size, $lines] = $g->fit($upper, 'serif', $this->x(880), $size, $this->pt(26), 2);
+            $g->lines($lines, $this->x(500), $this->x(820), $size, 'serif', self::WHITE, 'center');
         } else {
-            $g->tracked($upper, $this->x(500), $this->x(880), $size, 'serif', $p['ink'], 'center', $tracking);
+            $this->shadow($g, fn (array $rgb, float $opacity, int $dx, int $dy) => $g->tracked($upper, $this->x(500) + $dx, $this->x(880) + $dy, $size, 'serif', $rgb, 'center', $tracking, $opacity));
         }
 
-        $g->text($artist, $this->x(500), $this->x(950), $this->pt(22), 'serif', $p['ink'], 'center', 0.85);
-        $g->cover('dust');
+        [$artistSize, $artistLines] = $g->fit(mb_strtoupper($artist, 'UTF-8'), 'serif', $this->x(800), $this->pt(24), $this->pt(15), 1);
+        $g->tracked($artistLines[0], $this->x(500), $this->x(948), $artistSize, 'serif', self::WHITE, 'center', 0.3, 0.9);
     }
 
     /**
-     * Grunge: kirli zemin, eğik bant üzerinde başlık, çatlaklar.
-     *
-     * @param  array<string, array{int, int, int}>  $p
+     * Manşet: üstte harf aralıklı sanatçı, altında kalın büyük başlık.
      */
-    private function grunge(Graphic $g, array $p, string $title, string $artist): void
+    private function headline(Graphic $g, string $title, string $artist): void
     {
-        $g->gradient(Graphic::mix($p['bg'], [0, 0, 0], 0.2), Graphic::mix($p['bg2'], [0, 0, 0], 0.45), diagonal: true);
-        $g->cover('grime');
-        $g->cover('grime');
-        $g->cracks(crc32($artist.$title), 6, [0, 0, 0], 0.45, $this->u * 1.2);
+        $g->rect(0, 0, $g->width, $g->height, self::BLACK, 0.08);
+        $g->fade($this->x(420), 0, self::BLACK, 0.7);
+        [$artistSize, $artistLines] = $g->fit(mb_strtoupper($artist, 'UTF-8'), 'serif', $this->x(760), $this->pt(26), $this->pt(15), 1);
+        $g->tracked($artistLines[0], $this->x(500), $this->x(85), $artistSize, 'serif', self::WHITE, 'center', 0.7, 0.92);
 
-        $upper = mb_strtoupper($title);
-        [$size, $lines] = $g->fit($upper, 'condensed', $this->x(760), $this->pt(150), $this->pt(50), 2);
-        $lineHeight = Graphic::lineHeight($size, 0.92);
-        $top = $this->x(560) - (int) round((count($lines) - 1) * $lineHeight / 2);
-
-        $angle = 4.0;
-        $radians = deg2rad($angle);
-        $cap = $size * 1.333 * 0.72;
-
-        foreach ($lines as $i => $line) {
-            $cy = (int) round($top + $i * $lineHeight - $cap / 2);
-            $width = $g->textWidth($line, $size, 'condensed');
-            $this->tape($g, $this->x(500), $cy, $width + $this->x(60), (int) round($cap * 1.45), $angle, $p['ink']);
-            [$dx, $dy] = [-$width / 2, $cap / 2];
-            $g->angledText($line, (int) round($this->x(500) + $dx * cos($radians) + $dy * sin($radians)), (int) round($cy - $dx * sin($radians) + $dy * cos($radians)), $size, 'condensed', $p['bg'], $angle);
-        }
-
-        [$artistSize, $artistLines] = $g->fit($artist, 'bold', $this->x(600), $this->pt(34), $this->pt(18), 1);
-        $artistWidth = $g->textWidth($artistLines[0], $artistSize, 'bold');
-        $this->tape($g, $this->x(90) + intdiv($artistWidth, 2), $this->x(180), $artistWidth + $this->x(50), $this->x(72), -2.0, $p['accent']);
-        $g->text($artistLines[0], $this->x(90), $this->x(180) + (int) round($artistSize * 1.333 * 0.36), $artistSize, 'bold', $p['bg']);
-        $g->cover('dust');
-        $g->vignette(0.55);
+        [$size, $lines] = $g->fit(mb_strtoupper($title, 'UTF-8'), 'black', $this->x(900), $this->pt(118), $this->pt(40), 2);
+        $first = (int) round($this->x(135) + $size * 1.333 * 0.74);
+        $this->shadow($g, fn (array $rgb, float $opacity, int $dx, int $dy) => $g->lines($lines, $this->x(500) + $dx, $first + $dy, $size, 'black', $rgb, 'center', 0.95, $opacity));
     }
 
     /**
-     * Alev: alttan yükselen ateş, gotik başlık.
-     *
-     * @param  array<string, array{int, int, int}>  $p
+     * Gotik: koyu kenarlar, üstte aralıklı sanatçı, gotik başlık.
      */
-    private function flames(Graphic $g, array $p, string $title, string $artist): void
+    private function gothic(Graphic $g, string $title, string $artist): void
     {
-        $this->darkGround($g, $p, 0.8);
-        $g->glow($this->x(500), $this->x(1000), $this->x(1400), [220, 70, 10], 0.35);
-        $g->layer('flames', $this->x(-40), $this->x(520), $this->x(1080), $this->x(500));
+        $g->vignette(0.85);
+        $g->fade($this->x(380), 0, self::BLACK, 0.65);
+        [$artistSize, $artistLines] = $g->fit(mb_strtoupper($artist, 'UTF-8'), 'serif', $this->x(700), $this->pt(24), $this->pt(15), 1);
+        $g->tracked($artistLines[0], $this->x(500), $this->x(95), $artistSize, 'serif', self::WHITE, 'center', 0.8, 0.9);
 
-        $g->tracked(mb_strtoupper($artist), $this->x(500), $this->x(110), $this->pt(24), 'serif', $p['ink'], 'center', 0.6, 0.9);
         $font = Graphic::fontFor($title, 'gothic');
-        [$size, $lines] = $g->fit($title, $font, $this->x(880), $this->pt(140), $this->pt(50), 2);
-        $height = (count($lines) - 1) * Graphic::lineHeight($size, 0.95);
-        $g->lines($lines, $this->x(500), (int) round($this->x(470) - $height / 2), $size, $font, $p['ink'], 'center', 0.95);
+        [$size, $lines] = $g->fit($title, $font, $this->x(860), $this->pt(120), $this->pt(44), 2);
+        $first = (int) round($this->x(140) + $size * 1.333 * 0.72);
+        $this->shadow($g, fn (array $rgb, float $opacity, int $dx, int $dy) => $g->lines($lines, $this->x(500) + $dx, $first + $dy, $size, $font, $rgb, 'center', 0.95, $opacity));
         $g->cover('dust');
     }
 
     /**
-     * Filtre ucu ($x, $y) noktasında, $angle derece eğik yanan sigara; korun konumunu döndürür.
-     *
-     * @return array{float, float}
+     * Afiş: ince çerçeve, sol altta büyük dar başlık, sol üstte sanatçı.
      */
-    private function lit(Graphic $g, float $x, float $y, float $length, float $angle): array
+    private function poster(Graphic $g, string $title, string $artist): void
     {
-        $radians = deg2rad($angle);
-        $tip = (0.03 - 0.5) * $length;
-        $center = [$x - $tip * cos($radians), $y + $tip * sin($radians)];
-        $emberOffset = (0.9 - 0.5) * $length;
-        $ember = [$center[0] + $emberOffset * cos($radians), $center[1] - $emberOffset * sin($radians)];
-        $height = $length * 144 / 1200;
+        $g->fade($this->x(450), $g->height, self::BLACK, 0.72);
+        $inset = $this->x(40);
+        $line = max(2, $this->x(3));
+        $g->rect($inset, $inset, $g->width - $inset, $inset + $line, self::WHITE, 0.85);
+        $g->rect($inset, $g->height - $inset - $line, $g->width - $inset, $g->height - $inset, self::WHITE, 0.85);
+        $g->rect($inset, $inset, $inset + $line, $g->height - $inset, self::WHITE, 0.85);
+        $g->rect($g->width - $inset - $line, $inset, $g->width - $inset, $g->height - $inset, self::WHITE, 0.85);
 
-        $g->layer('cigarette', $this->x($center[0] - $length / 2), $this->x($center[1] - $height / 2), $this->x($length), $this->x($height), angle: $angle);
-        $g->glow($this->x($ember[0]), $this->x($ember[1]), $this->x($length * 0.22), [255, 120, 30], 0.55);
+        [$artistSize, $artistLines] = $g->fit($artist, 'bold', $this->x(700), $this->pt(32), $this->pt(18), 1);
+        $g->text($artistLines[0], $this->x(80), $this->x(120), $artistSize, 'bold', self::WHITE);
 
-        return $ember;
+        [$size, $lines] = $g->fit(mb_strtoupper($title, 'UTF-8'), 'condensed', $this->x(840), $this->pt(170), $this->pt(56), 3);
+        $last = $this->x(900);
+        $first = (int) round($last - (count($lines) - 1) * Graphic::lineHeight($size, 0.88));
+        $this->shadow($g, fn (array $rgb, float $opacity, int $dx, int $dy) => $g->lines($lines, $this->x(76) + $dx, $first + $dy, $size, 'condensed', $rgb, 'left', 0.88, $opacity));
     }
 
     /**
-     * Döndürülmüş bant (dikdörtgen), merkez ($cx, $cy).
-     *
-     * @param  array{int, int, int}  $rgb
+     * Sade: altta ortalı küçük başlık ve aralıklı sanatçı.
      */
-    private function tape(Graphic $g, int $cx, int $cy, int $width, int $height, float $angle, array $rgb): void
+    private function clean(Graphic $g, string $title, string $artist): void
     {
-        $radians = deg2rad($angle);
-        $points = [];
+        $g->fade($this->x(650), $g->height, self::BLACK, 0.6);
+        [$size, $lines] = $g->fit($title, 'semibold', $this->x(820), $this->pt(64), $this->pt(30), 1);
+        $this->shadow($g, fn (array $rgb, float $opacity, int $dx, int $dy) => $g->text($lines[0], $this->x(500) + $dx, $this->x(885) + $dy, $size, 'semibold', $rgb, 'center', $opacity));
+        [$artistSize, $artistLines] = $g->fit(mb_strtoupper($artist, 'UTF-8'), 'regular', $this->x(760), $this->pt(22), $this->pt(14), 1);
+        $g->tracked($artistLines[0], $this->x(500), $this->x(945), $artistSize, 'regular', self::WHITE, 'center', 0.45, 0.88);
+    }
 
-        foreach ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as [$sx, $sy]) {
-            $dx = $sx * $width / 2 + ($sx * $sy > 0 ? 6 : -6) * $this->u;
-            $dy = $sy * $height / 2;
-            $points[] = [(int) round($cx + $dx * cos($radians) + $dy * sin($radians)), (int) round($cy - $dx * sin($radians) + $dy * cos($radians))];
-        }
-
-        $g->polygon($points, $rgb, 0.95);
+    /**
+     * Önce yumuşak koyu gölge, sonra beyaz yazı.
+     *
+     * @param  callable(array{int, int, int}, float, int, int): mixed  $draw
+     */
+    private function shadow(Graphic $g, callable $draw): void
+    {
+        $offset = max(1, $this->x(3));
+        $draw(self::BLACK, 0.35, $offset, $offset);
+        $draw(self::WHITE, 1.0, 0, 0);
     }
 
     private function x(float $units): int

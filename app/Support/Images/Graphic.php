@@ -15,7 +15,9 @@ final class Graphic
 {
     public const FONTS = [
         'regular' => 'Archivo-Regular.ttf',
+        'semibold' => 'Archivo-SemiBold.ttf',
         'bold' => 'Archivo-Bold.ttf',
+        'black' => 'Archivo-Black.ttf',
         'condensed' => 'Archivo-CondensedBlack.ttf',
         'expanded' => 'Archivo-ExpandedLight.ttf',
         'serif' => 'Cinzel-Bold.ttf',
@@ -92,16 +94,17 @@ final class Graphic
     }
 
     /**
-     * Dikey saydamlık geçişi: $fromY'de saydam, $toY'de $maxOpacity.
+     * Dikey saydamlık geçişi: $fromY'de saydam, $toY'de $maxOpacity (iki yöne de çalışır).
      *
      * @param  array{int, int, int}  $rgb
      */
     public function fade(int $fromY, int $toY, array $rgb, float $maxOpacity): void
     {
-        $span = max(1, $toY - $fromY);
+        $span = max(1, abs($toY - $fromY));
 
-        for ($y = $fromY; $y < $toY; $y++) {
-            imageline($this->image, 0, $y, $this->width, $y, $this->color($rgb, $maxOpacity * (($y - $fromY) / $span)));
+        for ($y = min($fromY, $toY); $y < max($fromY, $toY); $y++) {
+            $t = abs($y - $fromY) / $span;
+            imageline($this->image, 0, $y, $this->width, $y, $this->color($rgb, $maxOpacity * $t * $t));
         }
     }
 
@@ -266,25 +269,6 @@ final class Graphic
     }
 
     /**
-     * Döndürülmüş yazı (derece, saat yönünün tersi).
-     *
-     * @param  array{int, int, int}  $rgb
-     */
-    public function angledText(string $text, int $x, int $baseline, float $size, string $font, array $rgb, float $angle): void
-    {
-        imagettftext($this->image, $size, $angle, $x, $baseline, $this->color($rgb), self::fontPath($font), $text);
-    }
-
-    /**
-     * @param  list<array{int, int}>  $points
-     * @param  array{int, int, int}  $rgb
-     */
-    public function polygon(array $points, array $rgb, float $opacity = 1.0): void
-    {
-        imagefilledpolygon($this->image, array_merge(...$points), $this->color($rgb, $opacity));
-    }
-
-    /**
      * resources/images/artwork altındaki saydam PNG katmanını kutuya yerleştirir.
      * $tint verilirse (siyah çizilmiş katmanlarda) katman o renge boyanır.
      *
@@ -308,6 +292,25 @@ final class Graphic
             return;
         }
 
+        imagecopy($this->image, $scaled, $x, $y, 0, 0, $width, $height);
+    }
+
+    /**
+     * Herhangi bir saydam PNG dosyasını kutuya yerleştirir.
+     */
+    public function layerFile(string $path, int $x, int $y, int $width, int $height): void
+    {
+        $source = @imagecreatefrompng($path);
+
+        if ($source === false) {
+            return;
+        }
+
+        imagealphablending($source, true);
+        $scaled = self::blank($width, $height, transparent: true);
+        imagealphablending($scaled, false);
+        imagecopyresampled($scaled, $source, 0, 0, 0, 0, $width, $height, imagesx($source), imagesy($source));
+        imagealphablending($scaled, true);
         imagecopy($this->image, $scaled, $x, $y, 0, 0, $width, $height);
     }
 
@@ -341,56 +344,6 @@ final class Graphic
         imagecopyresampled($full, $mask, 0, 0, 0, 0, $this->width, $this->height, $size, $size);
         imagealphablending($full, true);
         imagecopy($this->image, $full, 0, 0, 0, 0, $this->width, $this->height);
-    }
-
-    /**
-     * Yumuşak renkli ışık halesi.
-     *
-     * @param  array{int, int, int}  $rgb
-     */
-    public function glow(int $cx, int $cy, int $diameter, array $rgb, float $opacity): void
-    {
-        $size = 64;
-        $mask = self::blank($size, $size, transparent: true);
-        imagealphablending($mask, false);
-
-        for ($y = 0; $y < $size; $y++) {
-            for ($x = 0; $x < $size; $x++) {
-                $distance = sqrt((($x + 0.5) / $size - 0.5) ** 2 + (($y + 0.5) / $size - 0.5) ** 2) * 2;
-                $alpha = $opacity * max(0.0, 1 - $distance) ** 2;
-                imagesetpixel($mask, $x, $y, imagecolorallocatealpha($mask, $rgb[0], $rgb[1], $rgb[2], (int) round(127 * (1 - $alpha))));
-            }
-        }
-
-        $full = self::blank($diameter, $diameter, transparent: true);
-        imagealphablending($full, false);
-        imagecopyresampled($full, $mask, 0, 0, 0, 0, $diameter, $diameter, $size, $size);
-        imagealphablending($full, true);
-        imagecopy($this->image, $full, $cx - intdiv($diameter, 2), $cy - intdiv($diameter, 2), 0, 0, $diameter, $diameter);
-    }
-
-    /**
-     * Kenarlardan içeri uzanan dallı çatlaklar; aynı tohum aynı çatlakları verir.
-     *
-     * @param  array{int, int, int}  $rgb
-     */
-    public function cracks(int $seed, int $count, array $rgb, float $opacity, float $scale): void
-    {
-        mt_srand($seed);
-        $color = $this->color($rgb, $opacity);
-
-        for ($i = 0; $i < $count; $i++) {
-            $edge = mt_rand(0, 3);
-            [$x, $y, $angle] = match ($edge) {
-                0 => [mt_rand(0, $this->width), 0, M_PI / 2],
-                1 => [$this->width, mt_rand(0, $this->height), M_PI],
-                2 => [mt_rand(0, $this->width), $this->height, -M_PI / 2],
-                default => [0, mt_rand(0, $this->height), 0.0],
-            };
-            $this->crack((float) $x, (float) $y, $angle, (int) round(mt_rand(18, 34)), $scale, $color, 3.0);
-        }
-
-        mt_srand();
     }
 
     public function png(): string
@@ -477,26 +430,6 @@ final class Graphic
                 }
             }
         }
-    }
-
-    private function crack(float $x, float $y, float $angle, int $steps, float $scale, int $color, float $thickness): void
-    {
-        for ($i = 0; $i < $steps; $i++) {
-            $angle += (mt_rand(-100, 100) / 100) * 0.55;
-            $length = mt_rand(8, 22) * $scale;
-            $nx = $x + cos($angle) * $length;
-            $ny = $y + sin($angle) * $length;
-            imagesetthickness($this->image, max(1, (int) round($thickness * $scale * (1 - $i / ($steps + 4)))));
-            imageline($this->image, (int) $x, (int) $y, (int) $nx, (int) $ny, $color);
-
-            if ($thickness > 1.5 && mt_rand(0, 100) < 14) {
-                $this->crack($nx, $ny, $angle + (mt_rand(0, 1) ? 0.9 : -0.9), (int) ($steps / 3), $scale, $color, $thickness / 2);
-            }
-
-            [$x, $y] = [$nx, $ny];
-        }
-
-        imagesetthickness($this->image, 1);
     }
 
     private static function asset(string $name): GdImage
