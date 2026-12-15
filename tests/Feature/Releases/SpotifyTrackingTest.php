@@ -1,5 +1,6 @@
 <?php
 
+use App\Console\Commands\TrackSpotifyReleases;
 use App\Domain\Releases\SpotifyReleaseTracker;
 use App\Domain\Spotify\FakeSpotifyCatalog;
 use App\Domain\Spotify\SpotifyAlbum;
@@ -8,14 +9,21 @@ use App\Domain\Spotify\SpotifyTrack;
 use App\Enums\AdminRole;
 use App\Enums\ReleaseStatus;
 use App\Enums\SpotifyMatchStatus;
+use App\Filament\Resources\Releases\Pages\ViewRelease;
+use App\Filament\Resources\SpotifyMatches\Pages\ManageSpotifyMatches;
 use App\Models\Admin;
 use App\Models\Platform;
 use App\Models\Release;
 use App\Models\SpotifyMatch;
 use App\Models\Track;
 use App\Notifications\ReleaseStatusChanged;
+use Filament\Facades\Filament;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Foundation\Console\QueuedCommand;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
+use Livewire\Livewire;
 
 beforeEach(function () {
     $this->catalog = app(SpotifyCatalog::class);
@@ -150,4 +158,43 @@ it('does not search the same release again within the hour', function () {
     $this->travel(61)->minutes();
     $this->artisan('hova:spotify-track')->assertSuccessful();
     expect($this->catalog->lookups)->toBe(4);
+});
+
+it('searches again right away when forced', function () {
+    deliveredRelease(['upc' => null]);
+
+    $this->artisan('hova:spotify-track')->assertSuccessful();
+    $this->artisan('hova:spotify-track')->assertSuccessful();
+    expect($this->catalog->lookups)->toBe(1);
+
+    $this->artisan('hova:spotify-track', ['--force' => true])->assertSuccessful();
+    expect($this->catalog->lookups)->toBe(2)
+        ->and(Cache::get(TrackSpotifyReleases::LAST_RUN_KEY)['checked'])->toBe(1);
+});
+
+it('starts a search from the suggestions page once per few minutes', function () {
+    Queue::fake();
+    Filament::setCurrentPanel(Filament::getPanel('admin'));
+    $this->actingAs(Admin::factory()->withRole(AdminRole::ReviewEditor)->withMfa()->create(), 'admin');
+
+    Livewire::test(ManageSpotifyMatches::class)->callAction('searchNow')->assertHasNoActionErrors();
+    Livewire::test(ManageSpotifyMatches::class)->callAction('searchNow');
+
+    Queue::assertPushed(QueuedCommand::class, 1);
+});
+
+it('searches a single release from its page', function () {
+    Notification::fake();
+    Filament::setCurrentPanel(Filament::getPanel('admin'));
+    $this->actingAs(Admin::factory()->withRole(AdminRole::ReviewEditor)->withMfa()->create(), 'admin');
+    $release = deliveredRelease();
+    $this->catalog->addAlbum('8721234567894', new SpotifyAlbum('alb1', 'Gece Yarısı', 'https://open.spotify.com/album/alb1'));
+
+    Livewire::test(ViewRelease::class, ['record' => $release->ulid])
+        ->assertActionVisible('searchSpotify')
+        ->callAction('searchSpotify')
+        ->assertHasNoActionErrors();
+
+    expect($release->fresh()->spotify_album_id)->toBe('alb1')
+        ->and($release->fresh()->status)->toBe(ReleaseStatus::Live);
 });
