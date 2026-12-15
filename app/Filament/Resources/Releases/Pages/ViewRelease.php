@@ -61,6 +61,7 @@ class ViewRelease extends ViewRecord
             ReleaseActions::acceptSpotify(),
             ActionGroup::make([
                 EditAction::make()->label('Metadata\'yı düzenle'),
+                ReleaseActions::searchSpotify(),
                 ReleaseActions::downloadAll(),
                 Action::make('post')
                     ->label('Paylaşım görseli')

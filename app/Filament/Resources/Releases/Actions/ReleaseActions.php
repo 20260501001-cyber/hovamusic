@@ -10,6 +10,8 @@ use App\Domain\Releases\ReleaseRequests;
 use App\Domain\Releases\ReleaseWorkflow;
 use App\Domain\Releases\RequestNotAllowed;
 use App\Domain\Releases\SpotifyReleaseTracker;
+use App\Domain\Spotify\SpotifyCatalog;
+use App\Domain\Spotify\SpotifyUnavailable;
 use App\Enums\ReleaseStatus;
 use App\Enums\RequestStatus;
 use App\Enums\RequestType;
@@ -165,6 +167,47 @@ class ReleaseActions
                         app(IsrcAllocator::class)->assign($track, self::admin());
                     }
                 }, 'ISRC\'ler atandı.');
+            });
+    }
+
+    /**
+     * Tek yayını hemen Spotify'da arar (UPC ve ISRC); kesin eşleşme otomatik bağlanır.
+     */
+    public static function searchSpotify(): Action
+    {
+        return Action::make('searchSpotify')
+            ->label('Spotify\'da ara')
+            ->icon('lucide-search')
+            ->authorize('transition')
+            ->visible(fn (Release $record): bool => in_array($record->status, [ReleaseStatus::Delivered, ReleaseStatus::Live], true))
+            ->action(function (Release $record, Action $action): void {
+                if (! app(SpotifyCatalog::class)->isAvailable()) {
+                    Notification::make()->danger()->title('Spotify bağlantısı yapılandırılmamış.')->send();
+                    $action->halt();
+                }
+
+                $wasLinked = $record->spotify_album_id !== null;
+
+                try {
+                    $found = app(SpotifyReleaseTracker::class)->check($record);
+                } catch (SpotifyUnavailable $e) {
+                    Notification::make()->danger()->title('Spotify\'a ulaşılamadı.')->body($e->getMessage())->send();
+                    $action->halt();
+
+                    return;
+                }
+
+                $record->refresh();
+                $pending = $record->spotifyMatches()->where('status', SpotifyMatchStatus::Pending)->count();
+
+                $notification = match (true) {
+                    ! $wasLinked && $record->spotify_album_id !== null => Notification::make()->success()->title('Spotify\'da bulundu ve bağlandı.'),
+                    $pending > 0 => Notification::make()->warning()->title($pending.' öneri bekliyor.')->body('Kesin eşleşme yok; "Spotify bağlantısını ekle" ile seç.'),
+                    $found === 0 && $record->spotify_album_id === null => Notification::make()->warning()->title('Spotify\'da henüz bulunamadı.')->body('Yayın mağazaya yeni ulaştıysa birkaç saat sonra tekrar dene.'),
+                    default => Notification::make()->success()->title('Spotify bilgileri güncel.'),
+                };
+
+                $notification->send();
             });
     }
 
