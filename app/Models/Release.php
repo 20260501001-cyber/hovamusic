@@ -159,6 +159,22 @@ class Release extends Model
             && $this->release_date !== null;
     }
 
+    /**
+     * Admin'in kullanıcı adına hazırladığı, henüz onaylanmamış yayın; kullanıcı değiştiremez.
+     */
+    public function isAdminDraft(): bool
+    {
+        return $this->uploaded_by_admin_id !== null && $this->status === ReleaseStatus::Draft;
+    }
+
+    /**
+     * @return BelongsTo<Admin, $this>
+     */
+    public function uploadedByAdmin(): BelongsTo
+    {
+        return $this->belongsTo(Admin::class, 'uploaded_by_admin_id');
+    }
+
     public function isEditable(): bool
     {
         return $this->status->isEditableByOwner();

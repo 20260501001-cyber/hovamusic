@@ -38,12 +38,12 @@ class ReleasePolicy
             return $actor->isReviewer();
         }
 
-        return $release->user_id === $actor->id && $release->isEditable();
+        return $release->user_id === $actor->id && $release->isEditable() && ! $release->isAdminDraft();
     }
 
     public function delete(User|Admin $actor, Release $release): bool
     {
-        return $actor instanceof User && $release->user_id === $actor->id && $release->status === ReleaseStatus::Draft;
+        return $actor instanceof User && $release->user_id === $actor->id && $release->status === ReleaseStatus::Draft && ! $release->isAdminDraft();
     }
 
     public function deleteAny(User|Admin $actor): bool

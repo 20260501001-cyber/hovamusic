@@ -14,12 +14,15 @@ use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
+use Filament\View\PanelsRenderHook;
 use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Foundation\Vite;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\HtmlString;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 class AdminPanelProvider extends PanelProvider
@@ -58,6 +61,8 @@ class AdminPanelProvider extends PanelProvider
             ->defaultAvatarProvider(InitialsAvatarProvider::class)
             ->font('Archivo', provider: LocalFontProvider::class)
             ->viteTheme('resources/css/filament/admin/theme.css')
+            // Kullanıcı adına yayın hazırlarken parça parça ses yükleyicisi (Alpine bileşeni).
+            ->renderHook(PanelsRenderHook::HEAD_END, fn (): HtmlString => app(Vite::class)(['resources/js/admin.js']))
             ->darkMode(true)
             ->navigationGroups(['İnceleme', 'Kullanıcılar', 'Satış', 'Finans', 'İçerik', 'Katalog', 'Spotify', 'Sistem'])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')

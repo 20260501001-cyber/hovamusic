@@ -37,6 +37,8 @@ class ReleaseController extends Controller
     public function index(Request $request): View
     {
         $releases = $request->user()->releases()
+            // Admin'in kullanıcı adına hazırladığı yayın onaylanınca görünür.
+            ->where(fn ($query) => $query->whereNull('uploaded_by_admin_id')->orWhere('status', '!=', ReleaseStatus::Draft))
             ->with(['cover', 'artists'])
             ->latest('updated_at')
             ->paginate(20);

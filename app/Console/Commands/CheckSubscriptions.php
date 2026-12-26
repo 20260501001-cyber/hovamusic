@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\Billing\ManualPlans;
 use App\Domain\Billing\PlanHistoryRecorder;
 use App\Enums\PlanInterval;
 use App\Enums\SubscriptionStatus;
@@ -30,6 +31,8 @@ class CheckSubscriptions extends Command
             ->with(['plan', 'user'])
             ->whereIn('status', [SubscriptionStatus::Active->value, SubscriptionStatus::Trialing->value])
             ->whereNull('renewal_reminded_at')
+            // Admin'in atadığı planda yenileme ödemesi yok; hatırlatma gönderilmez.
+            ->where('provider', '!=', ManualPlans::PROVIDER)
             ->whereNotNull('current_period_end')
             ->whereBetween('current_period_end', [now(), now()->addDays(7)])
             ->each(function (Subscription $subscription) use (&$reminded): void {

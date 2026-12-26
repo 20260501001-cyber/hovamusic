@@ -68,6 +68,11 @@ class ReleaseWorkflow
         $type = $this->actorType($actor);
         $targets = self::TRANSITIONS[$type][$release->status->value] ?? [];
 
+        // Admin'in kullanıcı adına hazırladığı taslak doğrudan onaylanır (kontrolü AdminReleaseUploads yapar).
+        if ($type === 'admin' && $release->status === ReleaseStatus::Draft && $release->uploaded_by_admin_id !== null) {
+            $targets[] = ReleaseStatus::Approved;
+        }
+
         if ($type === 'admin' && $release->status === ReleaseStatus::TakedownRequested) {
             $previous = $this->statusBeforeTakedown($release);
 

@@ -69,7 +69,7 @@ class ReleaseActions
                 ->icon($icon)
                 ->color($color)
                 ->authorize('transition')
-                ->visible(fn (Release $record): bool => $record->status !== ReleaseStatus::TakedownRequested
+                ->visible(fn (Release $record): bool => ! in_array($record->status, [ReleaseStatus::TakedownRequested, ReleaseStatus::Draft], true)
                     && app(ReleaseWorkflow::class)->canTransition($record, $target, self::admin()))
                 ->modalHeading(fn (Release $record): string => $label.': '.$record->displayTitle())
                 ->modalDescription(fn (Release $record): string => $record->status->label().' → '.$target->label().'. Kullanıcıya e-posta ve panel bildirimi gider.')

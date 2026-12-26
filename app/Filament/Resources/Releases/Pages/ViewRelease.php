@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Releases\Pages;
 
 use App\Domain\Media\MediaUrl;
+use App\Filament\Pages\AdminReleaseBuilder;
 use App\Filament\Pages\ReleasePostPage;
 use App\Filament\Resources\Releases\Actions\ReleaseActions;
 use App\Filament\Resources\Releases\ReleaseResource;
@@ -56,6 +57,11 @@ class ViewRelease extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('continueAdminUpload')
+                ->label('Hazırlamaya devam et')
+                ->icon('lucide-upload')
+                ->visible(fn (): bool => $this->record->isAdminDraft())
+                ->url(fn (): string => AdminReleaseBuilder::getUrl(['yayin' => $this->record->ulid])),
             ...ReleaseActions::transitions(),
             ...ReleaseActions::takedownDecision(),
             ReleaseActions::acceptSpotify(),

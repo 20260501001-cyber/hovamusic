@@ -94,7 +94,7 @@ class PlanGate
     public function releasesUsed(User $user, Subscription $subscription): int
     {
         $start = $subscription->current_period_start ?? $subscription->started_at ?? $subscription->created_at;
-        $query = Release::withTrashed()->where('user_id', $user->id)->whereNotNull('first_submitted_at')
+        $query = Release::withTrashed()->where('user_id', $user->id)->whereNotNull('first_submitted_at')->whereNull('uploaded_by_admin_id')
             ->where('first_submitted_at', '>=', $start);
 
         if ($subscription->current_period_end !== null) {
