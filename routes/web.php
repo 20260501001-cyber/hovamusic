@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\ReleaseArchiveController;
 use App\Http\Controllers\Admin\ReleasePostController;
+use App\Http\Controllers\Admin\ReleaseUploadController;
 use App\Http\Controllers\Admin\SpotifyConnectController;
 use App\Http\Controllers\Admin\TaxFormDownloadController;
 use App\Http\Controllers\CookieConsentController;
@@ -182,6 +183,12 @@ Route::prefix(AdminPanelProvider::path())
         Route::get('spotify/baglan', [SpotifyConnectController::class, 'redirect'])->middleware('throttle:10,1')->name('spotify.connect');
         Route::get('spotify/geri-donus', [SpotifyConnectController::class, 'callback'])->middleware('throttle:10,1')->name('spotify.callback');
         Route::get('paylasim-gorseli/{release:ulid}/{format}', ReleasePostController::class)->middleware('throttle:60,1')->name('release-post');
+        Route::middleware('throttle:uploads')->group(function (): void {
+            Route::post('yuklemeler', [ReleaseUploadController::class, 'store'])->name('release-uploads.store');
+            Route::get('yuklemeler/{upload}', [ReleaseUploadController::class, 'show'])->name('release-uploads.show');
+            Route::patch('yuklemeler/{upload}', [ReleaseUploadController::class, 'update'])->name('release-uploads.update');
+            Route::delete('yuklemeler/{upload}', [ReleaseUploadController::class, 'destroy'])->name('release-uploads.destroy');
+        });
     });
 
 // Admin indirmeleri: Filament dışında, aynı admin yolu altında, imzalı ve süreli.

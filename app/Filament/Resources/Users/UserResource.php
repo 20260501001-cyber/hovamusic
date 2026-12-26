@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Users;
 
+use App\Domain\Billing\ManualPlans;
 use App\Domain\Finance\ShareResolver;
 use App\Domain\Plans\PlanGate;
 use App\Enums\AccountType;
@@ -71,13 +72,16 @@ class UserResource extends Resource
                 ->columns(2)
                 ->schema([
                     TextEntry::make('active_plan')->label('Aktif plan')
-                        ->state(fn (User $record): string => $record->activeSubscription()?->plan?->name ?? 'Yok'),
+                        ->state(fn (User $record): string => ($active = $record->activeSubscription())?->plan?->name !== null
+                            ? $active->plan->name.($active->provider === ManualPlans::PROVIDER ? ' (admin ataması)' : '')
+                            : 'Yok'),
                     TextEntry::make('plan_status')->label('Abonelik durumu')
                         ->state(fn (User $record): ?string => $record->activeSubscription()?->status->label())
                         ->placeholder('—'),
                     TextEntry::make('period_end')->label('Dönem sonu')
                         ->state(fn (User $record) => $record->activeSubscription()?->current_period_end)
-                        ->dateTime('d.m.Y H:i')->timezone($tz)->placeholder('—'),
+                        ->dateTime('d.m.Y H:i')->timezone($tz)
+                        ->placeholder(fn (User $record): string => $record->activeSubscription()?->provider === ManualPlans::PROVIDER ? 'Süresiz' : '—'),
                     TextEntry::make('revenue_share')->label('Gelir payı')
                         ->state(fn (User $record): string => $record->revenue_share_pct !== null
                             ? '%'.$record->revenue_share_pct.' (özel anlaşma)'
