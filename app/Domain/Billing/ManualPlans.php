@@ -10,7 +10,7 @@ use App\Models\Subscription;
 use App\Models\User;
 use App\Notifications\SubscriptionActivated;
 use App\Support\Audit\AuditLogger;
-use Illuminate\Support\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -28,7 +28,7 @@ class ManualPlans
         private readonly AuditLogger $audit,
     ) {}
 
-    public function assign(User $user, Plan $plan, ?Carbon $until, Admin $admin, ?string $note = null): Subscription
+    public function assign(User $user, Plan $plan, ?CarbonInterface $until, Admin $admin, ?string $note = null): Subscription
     {
         $wasActive = $user->activeSubscription() !== null;
 

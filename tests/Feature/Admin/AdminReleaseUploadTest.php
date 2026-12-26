@@ -16,6 +16,7 @@ use App\Notifications\ReleaseStatusChanged;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -85,6 +86,7 @@ it('keeps admin drafts away from the user until approved', function () {
 });
 
 it('takes audio uploads only for admin drafts', function () {
+    Storage::fake('private');
     $draft = adminDraft();
     $other = Release::factory()->complete()->create();
     $payload = fn (Release $release): array => ['track' => $release->tracks()->first()->ulid, 'name' => 'parca.wav', 'size' => 2048, 'fingerprint' => 'abc'];
